@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Digest - JAMF Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0a0c0f;
+            --bg-panel: #12161c;
+            --bg-card: #1a1f28;
+            --bg-hover: #242b38;
+            --border: #2a3342;
+            --border-glow: #3d4a5c;
+
+            --phosphor: #00ff9d;
+            --phosphor-dim: #00cc7d;
+            --phosphor-glow: rgba(0, 255, 157, 0.15);
+
+            --amber: #ffb800;
+            --amber-glow: rgba(255, 184, 0, 0.15);
+
+            --red-alert: #ff3b5c;
+            --red-glow: rgba(255, 59, 92, 0.15);
+
+            --cyan: #00d4ff;
+            --cyan-glow: rgba(0, 212, 255, 0.15);
+
+            --purple: #a855f7;
+            --purple-glow: rgba(168, 85, 247, 0.15);
+
+            --text-primary: #e8ecf2;
+            --text-secondary: #8a95a5;
+            --text-dim: #5a6577;
+
+            --font-mono: 'IBM Plex Mono', monospace;
+            --font-display: 'Space Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { font-size: 14px; }
+
+        body {
+            font-family: var(--font-mono);
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 0, 0, 0.1) 2px, rgba(0, 0, 0, 0.1) 4px);
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.5rem;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .back-link {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            transition: all 0.2s ease;
+        }
+
+        .back-link:hover {
+            border-color: var(--phosphor);
+            color: var(--phosphor);
+            box-shadow: 0 0 15px var(--phosphor-glow);
+        }
+
+        .page-title {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            color: var(--cyan);
+            text-shadow: 0 0 20px var(--cyan-glow);
+        }
+
+        .page-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            letter-spacing: 0.2em;
+            margin-top: 4px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            font-weight: 600;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background: var(--bg-hover);
+        }
+
+        .btn-primary {
+            background: var(--phosphor);
+            color: var(--bg-deep);
+            border-color: var(--phosphor);
+        }
+
+        .btn-primary:hover {
+            background: var(--phosphor-dim);
+            box-shadow: 0 0 20px var(--phosphor-glow);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .preview-section {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+        }
+
+        .preview-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .preview-title {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+        }
+
+        .preview-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--phosphor);
+            box-shadow: 0 0 10px var(--phosphor);
+        }
+
+        .status-dot.loading {
+            background: var(--amber);
+            box-shadow: 0 0 10px var(--amber);
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        .status-dot.error {
+            background: var(--red-alert);
+            box-shadow: 0 0 10px var(--red-alert);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .preview-frame {
+            width: 100%;
+            height: 700px;
+            border: 1px solid var(--border);
+            background: #ffffff;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.9rem;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+            z-index: 10000;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.success {
+            border-color: var(--phosphor);
+            box-shadow: 0 0 20px var(--phosphor-glow);
+        }
+
+        .toast.success .toast-icon {
+            color: var(--phosphor);
+        }
+
+        .toast.error {
+            border-color: var(--red-alert);
+            box-shadow: 0 0 20px var(--red-glow);
+        }
+
+        .toast.error .toast-icon {
+            color: var(--red-alert);
+        }
+
+        .info-panel {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+        }
+
+        .info-title {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .info-label {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+        }
+
+        .info-value {
+            font-family: var(--font-display);
+            color: var(--text-primary);
+        }
+
+        .info-value.cyan {
+            color: var(--cyan);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-left">
+                <a href="/jamfdash.html" class="back-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                        <rect x="3" y="3" width="7" height="7"/>
+                        <rect x="14" y="3" width="7" height="7"/>
+                        <rect x="14" y="14" width="7" height="7"/>
+                        <rect x="3" y="14" width="7" height="7"/>
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="/bulk.html" class="back-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                        <path d="M2 17l10 5 10-5"/>
+                        <path d="M2 12l10 5 10-5"/>
+                    </svg>
+                    Bulk Ops
+                </a>
+                <a href="/analytics.html" class="back-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                        <line x1="18" y1="20" x2="18" y2="10"/>
+                        <line x1="12" y1="20" x2="12" y2="4"/>
+                        <line x1="6" y1="20" x2="6" y2="14"/>
+                    </svg>
+                    Analytics
+                </a>
+                <div>
+                    <div class="page-title">EMAIL DIGEST</div>
+                    <div class="page-subtitle">FLEET STATUS REPORT</div>
+                </div>
+            </div>
+            <div class="actions">
+                <button class="btn" onclick="refreshPreview()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                    </svg>
+                    Refresh
+                </button>
+                <button class="btn btn-primary" id="sendBtn" onclick="sendDigest()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                    Send Digest
+                </button>
+            </div>
+        </header>
+
+        <section class="preview-section">
+            <div class="preview-header">
+                <div class="preview-title">Digest Preview</div>
+                <div class="preview-status">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Ready</span>
+                </div>
+            </div>
+            <iframe class="preview-frame" id="previewFrame" src="/api/digest/preview"></iframe>
+        </section>
+
+        <section class="info-panel">
+            <div class="info-title">Digest Information</div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Schedule</span>
+                    <span class="info-value">3:30 PM on school days</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Recipients</span>
+                    <span class="info-value cyan" id="recipientCount">Loading...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Content</span>
+                    <span class="info-value">Action items, usage stats, leaderboard</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Last Sent</span>
+                    <span class="info-value" id="lastSent">--</span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="toast" id="toast">
+        <span class="toast-icon" id="toastIcon"></span>
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        function refreshPreview() {
+            const frame = document.getElementById('previewFrame');
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+
+            statusDot.className = 'status-dot loading';
+            statusText.textContent = 'Loading...';
+
+            // Add cache buster
+            frame.src = '/api/digest/preview?t=' + Date.now();
+
+            frame.onload = function() {
+                statusDot.className = 'status-dot';
+                statusText.textContent = 'Ready';
+            };
+
+            frame.onerror = function() {
+                statusDot.className = 'status-dot error';
+                statusText.textContent = 'Error loading preview';
+            };
+        }
+
+        async function sendDigest() {
+            const btn = document.getElementById('sendBtn');
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+
+            btn.disabled = true;
+            btn.innerHTML = `
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="spin">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 6v6l4 2"></path>
+                </svg>
+                Sending...
+            `;
+
+            statusDot.className = 'status-dot loading';
+            statusText.textContent = 'Sending...';
+
+            try {
+                const response = await fetch('/api/digest/send');
+                const data = await response.json();
+
+                if (response.ok && data.status === 'sent') {
+                    showToast('success', 'Digest sent successfully to ' + data.recipients.length + ' recipients');
+                    statusDot.className = 'status-dot';
+                    statusText.textContent = 'Sent!';
+                    document.getElementById('lastSent').textContent = new Date().toLocaleString();
+                } else {
+                    throw new Error(data.error || 'Failed to send');
+                }
+            } catch (err) {
+                showToast('error', 'Failed to send digest: ' + err.message);
+                statusDot.className = 'status-dot error';
+                statusText.textContent = 'Error';
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                    Send Digest
+                `;
+            }
+        }
+
+        function showToast(type, message) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+
+            toast.className = 'toast ' + type;
+            msg.textContent = message;
+
+            if (type === 'success') {
+                icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+            } else {
+                icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
+            }
+
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 5000);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check for recipient info - we'll just show a placeholder for now
+            // since this info would need a new API endpoint
+            document.getElementById('recipientCount').textContent = 'Configured in .env';
+        });
+    </script>
+</body>
+</html>

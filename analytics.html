@@ -1,0 +1,2242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - JAMF Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0a0c0f;
+            --bg-panel: #12161c;
+            --bg-card: #1a1f28;
+            --bg-hover: #242b38;
+            --border: #2a3342;
+            --border-glow: #3d4a5c;
+
+            --phosphor: #00ff9d;
+            --phosphor-dim: #00cc7d;
+            --phosphor-glow: rgba(0, 255, 157, 0.15);
+            --phosphor-subtle: rgba(0, 255, 157, 0.08);
+
+            --amber: #ffb800;
+            --amber-glow: rgba(255, 184, 0, 0.15);
+
+            --red-alert: #ff3b5c;
+            --red-glow: rgba(255, 59, 92, 0.15);
+
+            --cyan: #00d4ff;
+            --cyan-glow: rgba(0, 212, 255, 0.15);
+
+            --purple: #a855f7;
+            --purple-glow: rgba(168, 85, 247, 0.15);
+
+            /* Trolley colors injected dynamically by injectTrolleyCSS() */
+
+            --text-primary: #e8ecf2;
+            --text-secondary: #8a95a5;
+            --text-dim: #5a6577;
+
+            --font-mono: 'IBM Plex Mono', monospace;
+            --font-display: 'Space Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { font-size: 13px; }
+
+        body {
+            font-family: var(--font-mono);
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 0, 0, 0.1) 2px, rgba(0, 0, 0, 0.1) 4px);
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,0.3) 100%);
+            pointer-events: none;
+            z-index: 9998;
+        }
+
+        .app {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Header - Compact */
+        .header {
+            background: var(--bg-panel);
+            padding: 0.5rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo { display: flex; align-items: center; gap: 0.75rem; }
+
+        .logo-mark {
+            width: 28px; height: 28px;
+            border: 2px solid var(--phosphor);
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 15px var(--phosphor-glow), inset 0 0 15px var(--phosphor-glow);
+        }
+
+        .logo-mark::before {
+            content: '';
+            width: 10px; height: 10px;
+            background: var(--phosphor);
+            box-shadow: 0 0 8px var(--phosphor);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        .logo-text {
+            font-family: var(--font-display);
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            color: var(--phosphor);
+            text-shadow: 0 0 20px var(--phosphor-glow);
+        }
+
+        .logo-sub {
+            font-size: 0.6rem;
+            color: var(--text-dim);
+            letter-spacing: 0.2em;
+            margin-top: 1px;
+        }
+
+        .header-nav {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.35rem 0.6rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.75rem;
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            box-shadow: 0 0 10px var(--cyan-glow);
+        }
+
+        .nav-link.active {
+            border-color: var(--phosphor);
+            color: var(--phosphor);
+            background: var(--phosphor-subtle);
+        }
+
+        .nav-link svg {
+            width: 14px;
+            height: 14px;
+            stroke: currentColor;
+        }
+
+        /* Main Content - Compact */
+        .main {
+            flex: 1;
+            padding: 0.75rem;
+            overflow-y: auto;
+        }
+
+        /* Controls Bar - Compact */
+        .controls-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+
+        .time-range {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .range-btn {
+            padding: 0.3rem 0.6rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .range-btn:hover {
+            border-color: var(--border-glow);
+        }
+
+        .range-btn.active {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            background: var(--cyan-glow);
+        }
+
+        .refresh-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.3rem 0.6rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .refresh-btn:hover {
+            border-color: var(--phosphor);
+            color: var(--phosphor);
+        }
+
+        .refresh-btn svg {
+            width: 12px;
+            height: 12px;
+        }
+
+        /* Grid Layout - 3 Column for better density */
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 280px;
+            gap: 0.6rem;
+        }
+
+        /* Card Styles - Compact */
+        .card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            padding: 0.75rem;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-title {
+            font-size: 0.6rem;
+            color: var(--text-dim);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .card-title svg {
+            width: 12px;
+            height: 12px;
+        }
+
+        /* Trends Chart - Compact */
+        .trends-card {
+            grid-column: 1 / 3;
+        }
+
+        .chart-container {
+            height: 140px;
+            position: relative;
+        }
+
+        .chart-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .chart-line {
+            fill: none;
+            stroke-width: 2;
+        }
+
+        /* chart-line colors applied via inline styles */
+
+        .chart-area {
+            opacity: 0.1;
+        }
+
+        /* chart-area colors applied via inline styles */
+
+        .chart-axis {
+            stroke: var(--border);
+            stroke-width: 1;
+        }
+
+        .chart-grid {
+            stroke: var(--border);
+            stroke-width: 0.5;
+            stroke-dasharray: 4 4;
+        }
+
+        .chart-label {
+            fill: var(--text-dim);
+            font-size: 10px;
+            font-family: var(--font-mono);
+        }
+
+        .chart-legend {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 0.5rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        .legend-color {
+            width: 10px;
+            height: 2px;
+        }
+
+        /* legend-color backgrounds applied via inline styles */
+
+        /* Rankings Card - Compact */
+        .rankings-card {
+            grid-column: 1;
+        }
+
+        .rankings-tabs {
+            display: flex;
+            gap: 0.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 0.3rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn:hover {
+            border-color: var(--border-glow);
+        }
+
+        .tab-btn.active {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            background: var(--cyan-glow);
+        }
+
+        .rankings-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+        }
+
+        .ranking-position {
+            font-family: var(--font-display);
+            font-size: 0.75rem;
+            font-weight: 700;
+            width: 18px;
+            text-align: center;
+            color: var(--text-dim);
+        }
+
+        .ranking-position.gold { color: var(--amber); }
+        .ranking-position.silver { color: var(--text-secondary); }
+        .ranking-position.bronze { color: #cd7f32; }
+
+        .ranking-device {
+            flex: 1;
+        }
+
+        .ranking-label {
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        /* ranking-label colors applied via inline styles */
+
+        .ranking-serial {
+            font-size: 0.6rem;
+            color: var(--text-dim);
+        }
+
+        .ranking-value {
+            font-family: var(--font-display);
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--cyan);
+        }
+
+        /* Trolley Comparison - Compact */
+        .comparison-card {
+            grid-column: 2;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 0.4rem;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .comparison-table th {
+            font-size: 0.6rem;
+            color: var(--text-dim);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            font-weight: 400;
+        }
+
+        .comparison-table td {
+            font-family: var(--font-display);
+            font-size: 0.75rem;
+        }
+
+        .comparison-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .trolley-col {
+            font-weight: 700;
+        }
+
+        /* trolley-col colors applied via inline styles */
+
+        .metric-label {
+            text-align: left;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+        }
+
+        .metric-value.best {
+            color: var(--phosphor);
+            text-shadow: 0 0 10px var(--phosphor-glow);
+        }
+
+        /* Problem Devices - Compact, in sidebar */
+        .problems-card {
+            grid-column: 3;
+        }
+
+        .problem-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .problem-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+        }
+
+        .problem-item.warning {
+            border-left: 2px solid var(--amber);
+        }
+
+        .problem-item.critical {
+            border-left: 2px solid var(--red-alert);
+        }
+
+        .problem-icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .problem-icon svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .problem-item.warning .problem-icon { color: var(--amber); }
+        .problem-item.critical .problem-icon { color: var(--red-alert); }
+
+        .problem-info {
+            flex: 1;
+        }
+
+        .problem-title {
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .problem-detail {
+            font-size: 0.65rem;
+            color: var(--text-dim);
+            margin-top: 0.1rem;
+        }
+
+        .problem-count {
+            font-family: var(--font-display);
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .problem-item.warning .problem-count { color: var(--amber); }
+        .problem-item.critical .problem-count { color: var(--red-alert); }
+
+        /* Heatmap - Compact */
+        .heatmap-card {
+            grid-column: 1 / 3;
+        }
+
+        .heatmap-container {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .heatmap-row {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .heatmap-day {
+            width: 30px;
+            font-size: 0.6rem;
+            color: var(--text-dim);
+            text-align: right;
+            padding-right: 0.3rem;
+        }
+
+        .heatmap-cells {
+            display: flex;
+            gap: 1px;
+            flex: 1;
+        }
+
+        .heatmap-cell {
+            flex: 1;
+            height: 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .heatmap-cell:hover {
+            border-color: var(--cyan);
+            transform: scale(1.1);
+        }
+
+        .heatmap-cell.level-1 { background: rgba(0, 255, 157, 0.15); }
+        .heatmap-cell.level-2 { background: rgba(0, 255, 157, 0.3); }
+        .heatmap-cell.level-3 { background: rgba(0, 255, 157, 0.5); }
+        .heatmap-cell.level-4 { background: rgba(0, 255, 157, 0.7); }
+        .heatmap-cell.level-5 { background: var(--phosphor); }
+
+        .heatmap-hours {
+            display: flex;
+            margin-left: 30px;
+            gap: 1px;
+            margin-top: 0.3rem;
+        }
+
+        .heatmap-hour {
+            flex: 1;
+            font-size: 0.5rem;
+            color: var(--text-dim);
+            text-align: center;
+        }
+
+        .heatmap-legend {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            margin-top: 0.5rem;
+            font-size: 0.6rem;
+            color: var(--text-dim);
+        }
+
+        .heatmap-legend-cells {
+            display: flex;
+            gap: 1px;
+        }
+
+        .legend-cell {
+            width: 12px;
+            height: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .legend-cell.level-0 { background: var(--bg-card); }
+        .legend-cell.level-1 { background: rgba(0, 255, 157, 0.15); }
+        .legend-cell.level-2 { background: rgba(0, 255, 157, 0.3); }
+        .legend-cell.level-3 { background: rgba(0, 255, 157, 0.5); }
+        .legend-cell.level-4 { background: rgba(0, 255, 157, 0.7); }
+        .legend-cell.level-5 { background: var(--phosphor); }
+
+        /* Fleet Readiness - Compact, in sidebar */
+        .readiness-card {
+            grid-column: 3;
+            grid-row: 1;
+        }
+
+        .readiness-gauge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem;
+        }
+
+        .gauge-container {
+            position: relative;
+            width: 80px;
+            height: 80px;
+        }
+
+        .gauge-svg {
+            transform: rotate(-90deg);
+        }
+
+        .gauge-bg {
+            fill: none;
+            stroke: var(--bg-hover);
+            stroke-width: 8;
+        }
+
+        .gauge-progress {
+            fill: none;
+            stroke: var(--phosphor);
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .gauge-progress.warning { stroke: var(--amber); }
+        .gauge-progress.critical { stroke: var(--red-alert); }
+
+        .gauge-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .gauge-percent {
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--phosphor);
+        }
+
+        .gauge-percent.warning { color: var(--amber); }
+        .gauge-percent.critical { color: var(--red-alert); }
+
+        .gauge-label {
+            font-size: 0.55rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .readiness-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.3rem;
+            margin-top: 0.5rem;
+        }
+
+        .readiness-stat {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 0.4rem;
+            text-align: center;
+        }
+
+        .readiness-stat-value {
+            font-family: var(--font-display);
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .readiness-stat-value.good { color: var(--phosphor); }
+        .readiness-stat-value.warning { color: var(--amber); }
+        .readiness-stat-value.bad { color: var(--red-alert); }
+
+        .readiness-stat-label {
+            font-size: 0.5rem;
+            color: var(--text-dim);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-top: 0.1rem;
+        }
+
+        /* Loading - Compact */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            color: var(--text-dim);
+            font-size: 0.75rem;
+        }
+
+        .loading svg {
+            animation: spin 1s linear infinite;
+            margin-right: 0.4rem;
+            width: 16px;
+            height: 16px;
+        }
+
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* Empty State - Compact */
+        .empty-state {
+            text-align: center;
+            padding: 1rem;
+            color: var(--text-dim);
+            font-size: 0.75rem;
+        }
+
+        .empty-state svg {
+            width: 32px;
+            height: 32px;
+            margin-bottom: 0.5rem;
+            opacity: 0.3;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: var(--bg-deep); }
+        ::-webkit-scrollbar-thumb { background: var(--border); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--border-glow); }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .analytics-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .trends-card, .heatmap-card, .os-versions-card {
+                grid-column: 1 / -1;
+            }
+            .readiness-card, .problems-card {
+                grid-column: auto;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .analytics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: absolute;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            padding: 0.35rem 0.5rem;
+            font-size: 0.65rem;
+            pointer-events: none;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+
+        .tooltip-value {
+            font-family: var(--font-display);
+            font-weight: 600;
+            color: var(--cyan);
+        }
+
+        /* OS Version Stats Card - Compact */
+        .os-versions-card {
+            grid-column: 1 / 3;
+        }
+
+        .os-summary {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .os-summary-stat {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 0.5rem 0.75rem;
+            text-align: center;
+            min-width: 70px;
+        }
+
+        .os-summary-value {
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .os-summary-value.latest { color: var(--phosphor); }
+        .os-summary-value.needs-update { color: var(--amber); }
+        .os-summary-value.total { color: var(--cyan); }
+
+        .os-summary-label {
+            font-size: 0.55rem;
+            color: var(--text-dim);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-top: 0.2rem;
+        }
+
+        .os-version-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .os-version-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.6rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            transition: all 0.2s ease;
+        }
+
+        .os-version-item:hover {
+            border-color: var(--border-glow);
+        }
+
+        .os-version-item.is-latest {
+            border-color: var(--phosphor);
+            background: var(--phosphor-subtle);
+        }
+
+        .os-version-name {
+            font-family: var(--font-display);
+            font-size: 0.8rem;
+            font-weight: 600;
+            min-width: 70px;
+        }
+
+        .os-version-item.is-latest .os-version-name {
+            color: var(--phosphor);
+        }
+
+        .os-version-badge {
+            font-size: 0.5rem;
+            padding: 0.1rem 0.35rem;
+            background: var(--phosphor);
+            color: var(--bg-deep);
+            font-weight: 600;
+            letter-spacing: 0.05em;
+        }
+
+        .os-version-bar-container {
+            flex: 1;
+            height: 16px;
+            background: var(--bg-hover);
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .os-version-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--cyan-glow), var(--cyan));
+            transition: width 0.5s ease;
+        }
+
+        .os-version-item.is-latest .os-version-bar {
+            background: linear-gradient(90deg, var(--phosphor-glow), var(--phosphor));
+        }
+
+        .os-version-bar-label {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.6rem;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .os-version-stats {
+            display: flex;
+            gap: 0.75rem;
+            min-width: 120px;
+            justify-content: flex-end;
+        }
+
+        .os-version-stat {
+            text-align: right;
+        }
+
+        .os-version-stat-value {
+            font-family: var(--font-display);
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .os-version-stat-label {
+            font-size: 0.5rem;
+            color: var(--text-dim);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .os-version-days {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .os-version-days.old {
+            color: var(--amber);
+        }
+
+        .os-version-days.very-old {
+            color: var(--red-alert);
+        }
+
+        .os-version-devices-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            padding: 0.3rem 0.6rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .os-version-devices-btn:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+
+        .os-version-devices-list {
+            display: none;
+            padding: 0.75rem 1rem;
+            background: var(--bg-deep);
+            border: 1px solid var(--border);
+            border-top: none;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .os-version-devices-list.visible {
+            display: flex;
+        }
+
+        .os-device-chip {
+            font-size: 0.7rem;
+            padding: 0.25rem 0.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        /* os-device-chip colors applied via inline styles */
+
+        /* Fleet Status Banner - Compact */
+        .fleet-status-banner {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.5rem 0.75rem;
+            margin-bottom: 0.75rem;
+            border: 1px solid var(--border);
+        }
+
+        .fleet-status-banner.current {
+            background: var(--phosphor-subtle);
+            border-color: var(--phosphor-dim);
+        }
+
+        .fleet-status-banner.behind {
+            background: var(--amber-glow);
+            border-color: var(--amber);
+        }
+
+        .fleet-status-icon {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .fleet-status-banner.current .fleet-status-icon {
+            background: var(--phosphor);
+            color: var(--bg-deep);
+        }
+
+        .fleet-status-banner.behind .fleet-status-icon {
+            background: var(--amber);
+            color: var(--bg-deep);
+        }
+
+        .fleet-status-icon svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .fleet-status-info {
+            flex: 1;
+        }
+
+        .fleet-status-title {
+            font-family: var(--font-display);
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .fleet-status-banner.current .fleet-status-title {
+            color: var(--phosphor);
+        }
+
+        .fleet-status-banner.behind .fleet-status-title {
+            color: var(--amber);
+        }
+
+        .fleet-status-detail {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            margin-top: 0.1rem;
+        }
+
+        .fleet-status-versions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+            text-align: right;
+        }
+
+        .fleet-status-version {
+            font-size: 0.6rem;
+            color: var(--text-dim);
+        }
+
+        .fleet-status-version strong {
+            color: var(--text-primary);
+            font-family: var(--font-display);
+        }
+
+        /* EOL Warning Badge - Compact */
+        .os-version-eol-badge {
+            font-size: 0.5rem;
+            padding: 0.1rem 0.3rem;
+            background: var(--red-alert);
+            color: var(--bg-deep);
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            margin-left: 0.3rem;
+        }
+
+        .os-version-eol-badge.warning {
+            background: var(--amber);
+        }
+
+        /* Support Info Cards - Compact */
+        .support-info-row {
+            display: flex;
+            gap: 0.4rem;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .support-info-card {
+            flex: 1;
+            min-width: 60px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 0.35rem 0.5rem;
+            text-align: center;
+        }
+
+        .support-info-version {
+            font-family: var(--font-display);
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .support-info-card.active .support-info-version {
+            color: var(--phosphor);
+        }
+
+        .support-info-card.eol .support-info-version {
+            color: var(--amber);
+        }
+
+        .support-info-status {
+            font-size: 0.65rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-top: 0.2rem;
+        }
+
+        /* Refresh API Button */
+        .refresh-api-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.4rem 0.75rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .refresh-api-btn:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            box-shadow: 0 0 10px var(--cyan-glow);
+        }
+
+        .refresh-api-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .refresh-api-btn svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .refresh-api-btn.refreshing svg {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-mark"></div>
+                <div>
+                    <div class="logo-text">JAMF DASH</div>
+                    <div class="logo-sub">FLEET ANALYTICS</div>
+                </div>
+            </div>
+            <nav class="header-nav">
+                <a href="/jamfdash.html" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7"/>
+                        <rect x="14" y="3" width="7" height="7"/>
+                        <rect x="14" y="14" width="7" height="7"/>
+                        <rect x="3" y="14" width="7" height="7"/>
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="/bulk.html" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                        <path d="M2 17l10 5 10-5"/>
+                        <path d="M2 12l10 5 10-5"/>
+                    </svg>
+                    Bulk Ops
+                </a>
+                <a href="/analytics.html" class="nav-link active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                        <line x1="18" y1="20" x2="18" y2="10"/>
+                        <line x1="12" y1="20" x2="12" y2="4"/>
+                        <line x1="6" y1="20" x2="6" y2="14"/>
+                    </svg>
+                    Analytics
+                </a>
+                <a href="/digest.html" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                        <polyline points="22,6 12,13 2,6"/>
+                    </svg>
+                    Digest
+                </a>
+            </nav>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main">
+            <!-- Controls -->
+            <div class="controls-bar">
+                <div class="time-range">
+                    <button class="range-btn" data-days="7">7 Days</button>
+                    <button class="range-btn active" data-days="30">30 Days</button>
+                    <button class="range-btn" data-days="90">90 Days</button>
+                </div>
+                <button class="refresh-btn" onclick="loadAllData()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="23 4 23 10 17 10"/>
+                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                    </svg>
+                    Refresh
+                </button>
+            </div>
+
+            <!-- Analytics Grid -->
+            <div class="analytics-grid">
+                <!-- Usage Trends Chart -->
+                <section class="card trends-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                            </svg>
+                            Usage Trends
+                        </div>
+                    </div>
+                    <div class="chart-container" id="trendsChart">
+                        <div class="loading">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M12 6v6l4 2"/>
+                            </svg>
+                            Loading trends...
+                        </div>
+                    </div>
+                    <div class="chart-legend" id="trendsLegend">
+                        <!-- Populated dynamically by buildDynamicUI() -->
+                    </div>
+                </section>
+
+                <!-- OS Version Stats -->
+                <section class="card os-versions-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>
+                                <line x1="12" y1="18" x2="12.01" y2="18"/>
+                            </svg>
+                            iOS Version Distribution
+                        </div>
+                        <button class="refresh-api-btn" onclick="refreshIOSVersionData()" title="Refresh from Apple APIs">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="23 4 23 10 17 10"/>
+                                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                            </svg>
+                            Sync
+                        </button>
+                    </div>
+                    <div id="osVersionsContent">
+                        <div class="loading">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M12 6v6l4 2"/>
+                            </svg>
+                            Loading version data...
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Device Rankings -->
+                <section class="card rankings-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                            </svg>
+                            Device Rankings
+                        </div>
+                    </div>
+                    <div class="rankings-tabs">
+                        <button class="tab-btn active" data-tab="most">Most Used</button>
+                        <button class="tab-btn" data-tab="least">Least Used</button>
+                    </div>
+                    <div class="rankings-list" id="rankingsList">
+                        <div class="loading">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M12 6v6l4 2"/>
+                            </svg>
+                            Loading...
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Trolley Comparison -->
+                <section class="card comparison-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="18" y1="20" x2="18" y2="10"/>
+                                <line x1="12" y1="20" x2="12" y2="4"/>
+                                <line x1="6" y1="20" x2="6" y2="14"/>
+                            </svg>
+                            Trolley Comparison
+                        </div>
+                    </div>
+                    <table class="comparison-table" id="comparisonTable">
+                        <thead id="comparisonHead">
+                            <!-- Populated dynamically by buildDynamicUI() -->
+                        </thead>
+                        <tbody id="comparisonBody">
+                            <tr>
+                                <td colspan="4" class="loading">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- Fleet Readiness -->
+                <section class="card readiness-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                <polyline points="22 4 12 14.01 9 11.01"/>
+                            </svg>
+                            Fleet Readiness
+                        </div>
+                    </div>
+                    <div id="readinessContent">
+                        <div class="loading">Loading...</div>
+                    </div>
+                </section>
+
+                <!-- Problem Devices -->
+                <section class="card problems-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                                <line x1="12" y1="9" x2="12" y2="13"/>
+                                <line x1="12" y1="17" x2="12.01" y2="17"/>
+                            </svg>
+                            Attention Needed
+                        </div>
+                    </div>
+                    <div class="problem-list" id="problemsList">
+                        <div class="loading">Loading...</div>
+                    </div>
+                </section>
+
+                <!-- Usage Heatmap -->
+                <section class="card heatmap-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                                <line x1="16" y1="2" x2="16" y2="6"/>
+                                <line x1="8" y1="2" x2="8" y2="6"/>
+                                <line x1="3" y1="10" x2="21" y2="10"/>
+                            </svg>
+                            Weekly Usage Pattern
+                        </div>
+                    </div>
+                    <div id="heatmapContent">
+                        <div class="loading">Loading heatmap...</div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Tooltip -->
+    <div class="tooltip" id="tooltip" style="display: none;"></div>
+
+    <script src="/shared.js"></script>
+    <script>
+        // State
+        let currentDays = 30;
+        let trendsData = null;
+        let usageData = null;
+        let readinessData = null;
+        let heatmapData = null;
+        let osVersionData = null;
+        let rankingTab = 'most';
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadConfig().then(() => {
+                injectTrolleyCSS();
+                buildDynamicUI();
+                setupEventListeners();
+                loadAllData();
+            });
+        });
+
+        // Event listeners
+        function setupEventListeners() {
+            // Time range buttons
+            document.querySelectorAll('.range-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentDays = parseInt(btn.dataset.days);
+                    loadAllData();
+                });
+            });
+
+            // Ranking tabs
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    rankingTab = btn.dataset.tab;
+                    renderRankings();
+                });
+            });
+        }
+
+        // Build dynamic UI elements from config
+        function buildDynamicUI() {
+            const names = getTrolleyNames();
+
+            // Build trends legend
+            const legendEl = document.getElementById('trendsLegend');
+            if (legendEl) {
+                legendEl.innerHTML = names.map(name => {
+                    const color = getTrolleyColor(name);
+                    return `<div class="legend-item">
+                        <div class="legend-color" style="background: ${color};"></div>
+                        ${name} Trolley
+                    </div>`;
+                }).join('');
+            }
+
+            // Build comparison table headers
+            const headEl = document.getElementById('comparisonHead');
+            if (headEl) {
+                headEl.innerHTML = `<tr>
+                    <th>Metric</th>
+                    ${names.map(name => `<th class="trolley-col" style="color: ${getTrolleyColor(name)};">${name}</th>`).join('')}
+                </tr>`;
+            }
+        }
+
+        // Load all data
+        async function loadAllData() {
+            await Promise.all([
+                loadTrends(),
+                loadUsage(),
+                loadReadiness(),
+                loadHeatmap(),
+                loadOsVersions()
+            ]);
+        }
+
+        // Load trends data
+        async function loadTrends() {
+            try {
+                const response = await fetch(`/api/analytics/trends?period=${currentDays}d`);
+                trendsData = await response.json();
+                renderTrendsChart();
+            } catch (error) {
+                console.error('Failed to load trends:', error);
+                document.getElementById('trendsChart').innerHTML = '<div class="empty-state">Failed to load trends</div>';
+            }
+        }
+
+        // Load usage data
+        async function loadUsage() {
+            try {
+                const response = await fetch(`/api/analytics/usage?days=${currentDays}`);
+                usageData = await response.json();
+                renderRankings();
+                renderComparison();
+            } catch (error) {
+                console.error('Failed to load usage:', error);
+            }
+        }
+
+        // Load readiness data
+        async function loadReadiness() {
+            try {
+                const response = await fetch('/api/analytics/readiness');
+                readinessData = await response.json();
+                renderReadiness();
+                renderProblems();
+            } catch (error) {
+                console.error('Failed to load readiness:', error);
+            }
+        }
+
+        // Load heatmap data
+        async function loadHeatmap() {
+            try {
+                const response = await fetch('/api/analytics/heatmap');
+                heatmapData = await response.json();
+                renderHeatmap();
+            } catch (error) {
+                console.error('Failed to load heatmap:', error);
+            }
+        }
+
+        // Load OS version data
+        async function loadOsVersions() {
+            try {
+                const response = await fetch('/api/analytics/os-versions');
+                osVersionData = await response.json();
+                renderOsVersions();
+            } catch (error) {
+                console.error('Failed to load OS versions:', error);
+                document.getElementById('osVersionsContent').innerHTML = '<div class="empty-state">Failed to load version data</div>';
+            }
+        }
+
+        // Refresh iOS version data from external APIs
+        async function refreshIOSVersionData() {
+            const btn = document.querySelector('.refresh-api-btn');
+            if (!btn) return;
+
+            // Disable button and show loading state
+            btn.disabled = true;
+            btn.classList.add('refreshing');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="23 4 23 10 17 10"/>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                </svg>
+                Syncing...
+            `;
+
+            try {
+                const response = await fetch('/api/analytics/refresh-ios-versions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    // Reload the OS version data to show updated info
+                    await loadOsVersions();
+
+                    // Show success state briefly
+                    btn.innerHTML = `
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        Synced!
+                    `;
+                    btn.style.borderColor = 'var(--phosphor)';
+                    btn.style.color = 'var(--phosphor)';
+
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                        btn.style.borderColor = '';
+                        btn.style.color = '';
+                        btn.disabled = false;
+                        btn.classList.remove('refreshing');
+                    }, 2000);
+                } else {
+                    throw new Error(data.error || 'Refresh failed');
+                }
+            } catch (error) {
+                console.error('Failed to refresh iOS versions:', error);
+
+                // Show error state
+                btn.innerHTML = `
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="15" y1="9" x2="9" y2="15"/>
+                        <line x1="9" y1="9" x2="15" y2="15"/>
+                    </svg>
+                    Error
+                `;
+                btn.style.borderColor = 'var(--red-alert)';
+                btn.style.color = 'var(--red-alert)';
+
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.style.borderColor = '';
+                    btn.style.color = '';
+                    btn.disabled = false;
+                    btn.classList.remove('refreshing');
+                }, 2000);
+            }
+        }
+
+        // Render trends chart
+        function renderTrendsChart() {
+            const container = document.getElementById('trendsChart');
+            if (!trendsData || !trendsData.daily) {
+                container.innerHTML = '<div class="empty-state">No trend data available</div>';
+                return;
+            }
+
+            const data = trendsData.daily;
+            if (data.length === 0) {
+                container.innerHTML = '<div class="empty-state">No trend data available</div>';
+                return;
+            }
+
+            const width = container.clientWidth;
+            const height = 140;
+            const padding = { top: 15, right: 15, bottom: 25, left: 40 };
+
+            // Find max value across all trolleys
+            const trolleyKeys = getTrolleyNames().map(n => n.toLowerCase());
+            let maxVal = 0;
+            data.forEach(d => {
+                trolleyKeys.forEach(key => {
+                    maxVal = Math.max(maxVal, d[key] || 0);
+                });
+            });
+            maxVal = Math.ceil(maxVal / 60) * 60; // Round to nearest hour
+
+            // Scale functions
+            const xScale = (i) => padding.left + (i / (data.length - 1)) * (width - padding.left - padding.right);
+            const yScale = (v) => height - padding.bottom - ((v / maxVal) * (height - padding.top - padding.bottom));
+
+            // Generate path data
+            function generatePath(key) {
+                return data.map((d, i) => {
+                    const x = xScale(i);
+                    const y = yScale(d[key] || 0);
+                    return `${i === 0 ? 'M' : 'L'} ${x} ${y}`;
+                }).join(' ');
+            }
+
+            function generateArea(key) {
+                const linePath = data.map((d, i) => {
+                    const x = xScale(i);
+                    const y = yScale(d[key] || 0);
+                    return `${i === 0 ? 'M' : 'L'} ${x} ${y}`;
+                }).join(' ');
+                const lastX = xScale(data.length - 1);
+                const firstX = xScale(0);
+                const baseY = height - padding.bottom;
+                return `${linePath} L ${lastX} ${baseY} L ${firstX} ${baseY} Z`;
+            }
+
+            // Grid lines
+            let gridLines = '';
+            for (let i = 0; i <= 4; i++) {
+                const y = padding.top + (i / 4) * (height - padding.top - padding.bottom);
+                gridLines += `<line class="chart-grid" x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}"/>`;
+                const val = Math.round(maxVal - (i / 4) * maxVal);
+                gridLines += `<text class="chart-label" x="${padding.left - 10}" y="${y + 4}" text-anchor="end">${Math.round(val / 60)}h</text>`;
+            }
+
+            // X-axis labels
+            let xLabels = '';
+            const labelInterval = Math.ceil(data.length / 6);
+            data.forEach((d, i) => {
+                if (i % labelInterval === 0 || i === data.length - 1) {
+                    const x = xScale(i);
+                    const date = new Date(d.date);
+                    const label = `${date.getDate()}/${date.getMonth() + 1}`;
+                    xLabels += `<text class="chart-label" x="${x}" y="${height - 10}" text-anchor="middle">${label}</text>`;
+                }
+            });
+
+            container.innerHTML = `
+                <svg class="chart-svg" viewBox="0 0 ${width} ${height}">
+                    <!-- Grid -->
+                    ${gridLines}
+                    <line class="chart-axis" x1="${padding.left}" y1="${height - padding.bottom}" x2="${width - padding.right}" y2="${height - padding.bottom}"/>
+                    <line class="chart-axis" x1="${padding.left}" y1="${padding.top}" x2="${padding.left}" y2="${height - padding.bottom}"/>
+
+                    <!-- Areas -->
+                    ${getTrolleyNames().map(name => {
+                        const key = name.toLowerCase();
+                        const color = getTrolleyColor(name);
+                        return `<path class="chart-area" style="fill: ${color};" d="${generateArea(key)}"/>`;
+                    }).join('\n                    ')}
+
+                    <!-- Lines -->
+                    ${getTrolleyNames().map(name => {
+                        const key = name.toLowerCase();
+                        const color = getTrolleyColor(name);
+                        return `<path class="chart-line" style="stroke: ${color};" d="${generatePath(key)}"/>`;
+                    }).join('\n                    ')}
+
+                    <!-- X Labels -->
+                    ${xLabels}
+                </svg>
+            `;
+        }
+
+        // Render rankings
+        function renderRankings() {
+            const container = document.getElementById('rankingsList');
+
+            if (!usageData || usageData.length === 0) {
+                container.innerHTML = '<div class="empty-state">No usage data available</div>';
+                return;
+            }
+
+            // Sort by usage
+            let sorted = [...usageData].sort((a, b) => {
+                const aVal = a.total_minutes || 0;
+                const bVal = b.total_minutes || 0;
+                return rankingTab === 'most' ? bVal - aVal : aVal - bVal;
+            });
+
+            // Take top 10
+            sorted = sorted.slice(0, 10);
+
+            container.innerHTML = sorted.map((device, i) => {
+                const trolley = getTrolleyFromSerial(device.serial_number);
+                const label = getLabelFromSerial(device.serial_number);
+                const hours = Math.round(device.total_minutes / 60);
+                const positionClass = i === 0 ? 'gold' : (i === 1 ? 'silver' : (i === 2 ? 'bronze' : ''));
+
+                return `
+                    <div class="ranking-item">
+                        <div class="ranking-position ${positionClass}">${i + 1}</div>
+                        <div class="ranking-device">
+                            <div class="ranking-label" style="color: ${getTrolleyColor(trolley)};">${label}</div>
+                            <div class="ranking-serial">${device.serial_number}</div>
+                        </div>
+                        <div class="ranking-value">${hours}h</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render comparison table
+        function renderComparison() {
+            const container = document.getElementById('comparisonBody');
+            const names = getTrolleyNames();
+            const colCount = names.length + 1;
+
+            if (!usageData || usageData.length === 0) {
+                container.innerHTML = `<tr><td colspan="${colCount}" class="empty-state">No data</td></tr>`;
+                return;
+            }
+
+            // Calculate trolley totals dynamically
+            const trolleys = {};
+            names.forEach(name => {
+                trolleys[name] = { usage: 0, sessions: 0, devices: 0 };
+            });
+
+            usageData.forEach(device => {
+                const trolley = getTrolleyFromSerial(device.serial_number);
+                if (trolleys[trolley]) {
+                    trolleys[trolley].usage += device.total_minutes || 0;
+                    trolleys[trolley].sessions += device.total_sessions || 0;
+                    trolleys[trolley].devices++;
+                }
+            });
+
+            // Calculate averages
+            names.forEach(t => {
+                trolleys[t].avgUsage = trolleys[t].devices > 0 ? trolleys[t].usage / trolleys[t].devices : 0;
+                trolleys[t].avgSessions = trolleys[t].devices > 0 ? trolleys[t].sessions / trolleys[t].devices : 0;
+            });
+
+            // Find best values
+            const allTrolleys = names.map(n => trolleys[n]);
+            const bestUsage = Math.max(...allTrolleys.map(t => t.usage));
+            const bestAvg = Math.max(...allTrolleys.map(t => t.avgUsage));
+            const bestSessions = Math.max(...allTrolleys.map(t => t.sessions));
+
+            function formatHours(mins) {
+                return `${Math.round(mins / 60)}h`;
+            }
+
+            function formatAvg(mins) {
+                return `${(mins / 60).toFixed(1)}h`;
+            }
+
+            container.innerHTML = `
+                <tr>
+                    <td class="metric-label">Total Usage</td>
+                    ${names.map(n => `<td class="metric-value ${trolleys[n].usage === bestUsage ? 'best' : ''}">${formatHours(trolleys[n].usage)}</td>`).join('')}
+                </tr>
+                <tr>
+                    <td class="metric-label">Avg per Device</td>
+                    ${names.map(n => `<td class="metric-value ${trolleys[n].avgUsage === bestAvg ? 'best' : ''}">${formatAvg(trolleys[n].avgUsage)}</td>`).join('')}
+                </tr>
+                <tr>
+                    <td class="metric-label">Total Sessions</td>
+                    ${names.map(n => `<td class="metric-value ${trolleys[n].sessions === bestSessions ? 'best' : ''}">${trolleys[n].sessions}</td>`).join('')}
+                </tr>
+                <tr>
+                    <td class="metric-label">Active Devices</td>
+                    ${names.map(n => `<td class="metric-value">${trolleys[n].devices}/${getTrolleyDeviceCount(n)}</td>`).join('')}
+                </tr>
+            `;
+        }
+
+        // Render readiness gauge
+        function renderReadiness() {
+            const container = document.getElementById('readinessContent');
+
+            if (!readinessData) {
+                container.innerHTML = '<div class="empty-state">No readiness data</div>';
+                return;
+            }
+
+            const percent = readinessData.readiness_percent || 0;
+            const ready = readinessData.ready_count || 0;
+            const total = readinessData.total_count || getTotalDeviceCount();
+            const online = readinessData.online_count || 0;
+            const lowBattery = readinessData.low_battery_count || 0;
+
+            const radius = 32;
+            const circumference = 2 * Math.PI * radius;
+            const offset = circumference - (percent / 100) * circumference;
+
+            const statusClass = percent >= 80 ? '' : (percent >= 50 ? 'warning' : 'critical');
+
+            container.innerHTML = `
+                <div class="readiness-gauge">
+                    <div class="gauge-container">
+                        <svg class="gauge-svg" width="80" height="80" viewBox="0 0 80 80">
+                            <circle class="gauge-bg" cx="40" cy="40" r="${radius}"/>
+                            <circle class="gauge-progress ${statusClass}"
+                                cx="40" cy="40" r="${radius}"
+                                stroke-dasharray="${circumference}"
+                                stroke-dashoffset="${offset}"/>
+                        </svg>
+                        <div class="gauge-text">
+                            <div class="gauge-percent ${statusClass}">${percent}%</div>
+                            <div class="gauge-label">Ready</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="readiness-stats">
+                    <div class="readiness-stat">
+                        <div class="readiness-stat-value good">${ready}</div>
+                        <div class="readiness-stat-label">Ready</div>
+                    </div>
+                    <div class="readiness-stat">
+                        <div class="readiness-stat-value">${online}</div>
+                        <div class="readiness-stat-label">Online</div>
+                    </div>
+                    <div class="readiness-stat">
+                        <div class="readiness-stat-value warning">${lowBattery}</div>
+                        <div class="readiness-stat-label">Low Batt</div>
+                    </div>
+                    <div class="readiness-stat">
+                        <div class="readiness-stat-value bad">${total - online}</div>
+                        <div class="readiness-stat-label">Offline</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Render problem devices
+        function renderProblems() {
+            const container = document.getElementById('problemsList');
+
+            if (!readinessData) {
+                container.innerHTML = '<div class="empty-state">No data</div>';
+                return;
+            }
+
+            const problems = [];
+
+            // Offline devices
+            const offline = (readinessData.total_count || getTotalDeviceCount()) - (readinessData.online_count || 0);
+            if (offline > 0) {
+                problems.push({
+                    title: 'Offline Devices',
+                    detail: 'Not contacted in 24h+',
+                    count: offline,
+                    severity: offline > 5 ? 'critical' : 'warning',
+                    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>'
+                });
+            }
+
+            // Low battery
+            const lowBatt = readinessData.low_battery_count || 0;
+            if (lowBatt > 0) {
+                problems.push({
+                    title: 'Low Battery',
+                    detail: 'Below 30% charge',
+                    count: lowBatt,
+                    severity: lowBatt > 10 ? 'critical' : 'warning',
+                    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="6" width="18" height="12" rx="2" ry="2"/><line x1="23" y1="13" x2="23" y2="11"/><line x1="11" y1="10" x2="7" y2="14"/><line x1="7" y1="10" x2="11" y2="14"/></svg>'
+                });
+            }
+
+            // Not ready
+            const notReady = (readinessData.total_count || getTotalDeviceCount()) - (readinessData.ready_count || 0);
+            if (notReady > 0 && notReady !== offline) {
+                problems.push({
+                    title: 'Not Ready',
+                    detail: 'Offline or low battery',
+                    count: notReady,
+                    severity: notReady > 15 ? 'critical' : 'warning',
+                    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+                });
+            }
+
+            if (problems.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                        <div class="empty-state-title">All Clear</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = problems.map(p => `
+                <div class="problem-item ${p.severity}">
+                    <div class="problem-icon">${p.icon}</div>
+                    <div class="problem-info">
+                        <div class="problem-title">${p.title}</div>
+                        <div class="problem-detail">${p.detail}</div>
+                    </div>
+                    <div class="problem-count">${p.count}</div>
+                </div>
+            `).join('');
+        }
+
+        // Render heatmap
+        function renderHeatmap() {
+            const container = document.getElementById('heatmapContent');
+
+            if (!heatmapData || !heatmapData.data) {
+                container.innerHTML = '<div class="empty-state">No heatmap data available</div>';
+                return;
+            }
+
+            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+            const hours = Array.from({length: 12}, (_, i) => i + 7); // 7am to 6pm
+
+            // Find max value for scaling
+            let maxVal = 0;
+            heatmapData.data.forEach(row => {
+                row.forEach(val => {
+                    if (val > maxVal) maxVal = val;
+                });
+            });
+
+            function getLevel(val) {
+                if (val === 0 || maxVal === 0) return 0;
+                const ratio = val / maxVal;
+                if (ratio < 0.2) return 1;
+                if (ratio < 0.4) return 2;
+                if (ratio < 0.6) return 3;
+                if (ratio < 0.8) return 4;
+                return 5;
+            }
+
+            let html = '<div class="heatmap-container">';
+
+            days.forEach((day, dayIndex) => {
+                html += `<div class="heatmap-row">`;
+                html += `<div class="heatmap-day">${day}</div>`;
+                html += `<div class="heatmap-cells">`;
+
+                hours.forEach((hour, hourIndex) => {
+                    const val = heatmapData.data[dayIndex] ? heatmapData.data[dayIndex][hourIndex] || 0 : 0;
+                    const level = getLevel(val);
+                    const mins = Math.round(val);
+                    html += `<div class="heatmap-cell level-${level}"
+                        data-day="${day}"
+                        data-hour="${hour}"
+                        data-value="${mins}"
+                        onmouseenter="showTooltip(event, '${day} ${hour}:00 - ${mins} min')"
+                        onmouseleave="hideTooltip()"></div>`;
+                });
+
+                html += `</div></div>`;
+            });
+
+            html += `<div class="heatmap-hours">`;
+            hours.forEach(h => {
+                html += `<div class="heatmap-hour">${h}</div>`;
+            });
+            html += `</div>`;
+
+            html += `
+                <div class="heatmap-legend">
+                    <span>Less</span>
+                    <div class="heatmap-legend-cells">
+                        <div class="legend-cell level-0"></div>
+                        <div class="legend-cell level-1"></div>
+                        <div class="legend-cell level-2"></div>
+                        <div class="legend-cell level-3"></div>
+                        <div class="legend-cell level-4"></div>
+                        <div class="legend-cell level-5"></div>
+                    </div>
+                    <span>More</span>
+                </div>
+            `;
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // Render OS version stats
+        function renderOsVersions() {
+            const container = document.getElementById('osVersionsContent');
+
+            if (!osVersionData || !osVersionData.versions || osVersionData.versions.length === 0) {
+                container.innerHTML = '<div class="empty-state">No version data available</div>';
+                return;
+            }
+
+            const versions = osVersionData.versions;
+            const latestVersion = osVersionData.latest_version;
+            const devicesOnLatest = osVersionData.devices_on_latest || 0;
+            const devicesNeedingUpdate = osVersionData.devices_needing_update || 0;
+            const totalDevices = osVersionData.total_devices || 0;
+            const latestAvailable = osVersionData.latest_available;
+            const versionsBehind = osVersionData.versions_behind;
+            const supportInfo = osVersionData.support_info;
+
+            let html = '';
+
+            // Fleet status banner - shows if fleet is current or behind
+            if (latestAvailable) {
+                const isCurrent = versionsBehind === 0 || latestVersion === latestAvailable.version;
+                const statusClass = isCurrent ? 'current' : 'behind';
+                const statusIcon = isCurrent
+                    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
+                    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+                const statusTitle = isCurrent ? 'Fleet is Current' : `${versionsBehind || '?'} Version${versionsBehind !== 1 ? 's' : ''} Behind`;
+                const statusDetail = isCurrent
+                    ? 'All devices can run the latest iOS version'
+                    : `Latest fleet version is iOS ${latestVersion}`;
+                const latestDaysText = latestAvailable.days_old !== undefined
+                    ? (latestAvailable.days_old === 0 ? 'today' : `${latestAvailable.days_old}d ago`)
+                    : '';
+
+                html += `
+                    <div class="fleet-status-banner ${statusClass}">
+                        <div class="fleet-status-icon">${statusIcon}</div>
+                        <div class="fleet-status-info">
+                            <div class="fleet-status-title">${statusTitle}</div>
+                            <div class="fleet-status-detail">${statusDetail}</div>
+                        </div>
+                        <div class="fleet-status-versions">
+                            <div class="fleet-status-version">Latest Available: <strong>iOS ${latestAvailable.version}</strong> ${latestDaysText ? `(${latestDaysText})` : ''}</div>
+                            <div class="fleet-status-version">Fleet Latest: <strong>iOS ${latestVersion}</strong></div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Support info cards for major versions in the fleet
+            if (supportInfo) {
+                const majorVersionsInFleet = [...new Set(versions.map(v => v.version.split('.')[0]))].sort((a, b) => b - a);
+                if (majorVersionsInFleet.length > 0) {
+                    html += '<div class="support-info-row">';
+                    majorVersionsInFleet.forEach(major => {
+                        const info = supportInfo[major];
+                        if (info) {
+                            const isActive = info.eol === false;
+                            const statusText = isActive ? 'Active Support' : (typeof info.eol === 'string' ? `EOL ${info.eol}` : 'End of Life');
+                            html += `
+                                <div class="support-info-card ${isActive ? 'active' : 'eol'}">
+                                    <div class="support-info-version">iOS ${major}</div>
+                                    <div class="support-info-status">${statusText}</div>
+                                </div>
+                            `;
+                        }
+                    });
+                    html += '</div>';
+                }
+            }
+
+            // Summary section
+            html += `
+                <div class="os-summary">
+                    <div class="os-summary-stat">
+                        <div class="os-summary-value latest">${devicesOnLatest}</div>
+                        <div class="os-summary-label">On Fleet Latest</div>
+                    </div>
+                    <div class="os-summary-stat">
+                        <div class="os-summary-value needs-update">${devicesNeedingUpdate}</div>
+                        <div class="os-summary-label">Need Update</div>
+                    </div>
+                    <div class="os-summary-stat">
+                        <div class="os-summary-value total">${totalDevices}</div>
+                        <div class="os-summary-label">Total Fleet</div>
+                    </div>
+                </div>
+            `;
+
+            // Version list
+            html += '<div class="os-version-list">';
+
+            versions.forEach((version, index) => {
+                const isLatest = version.is_latest;
+                const daysOld = version.days_old;
+                const daysClass = daysOld === null ? '' : (daysOld > 90 ? 'very-old' : (daysOld > 30 ? 'old' : ''));
+                const daysText = daysOld === null ? 'Unknown' : (daysOld === 0 ? 'Today' : `${daysOld}d ago`);
+
+                // Check for EOL status
+                const supportStatus = version.support_status;
+                let eolBadge = '';
+                if (supportStatus && supportStatus.eol !== false) {
+                    const eolDate = typeof supportStatus.eol === 'string' ? supportStatus.eol : null;
+                    if (eolDate) {
+                        const eolDateObj = new Date(eolDate);
+                        const now = new Date();
+                        if (eolDateObj < now) {
+                            eolBadge = '<span class="os-version-eol-badge">EOL</span>';
+                        } else {
+                            eolBadge = `<span class="os-version-eol-badge warning">EOL ${eolDate}</span>`;
+                        }
+                    } else {
+                        eolBadge = '<span class="os-version-eol-badge">EOL</span>';
+                    }
+                }
+
+                // Get devices for this version
+                const devices = version.devices || [];
+                const versionId = `version-${index}`;
+
+                html += `
+                    <div class="os-version-item ${isLatest ? 'is-latest' : ''}">
+                        <div class="os-version-name">
+                            iOS ${version.version}
+                            ${isLatest ? '<span class="os-version-badge">LATEST</span>' : ''}
+                            ${eolBadge}
+                        </div>
+                        <div class="os-version-bar-container">
+                            <div class="os-version-bar" style="width: ${version.percentage}%"></div>
+                            <span class="os-version-bar-label">${version.percentage}%</span>
+                        </div>
+                        <div class="os-version-stats">
+                            <div class="os-version-stat">
+                                <div class="os-version-stat-value">${version.count}</div>
+                                <div class="os-version-stat-label">Devices</div>
+                            </div>
+                            <div class="os-version-stat">
+                                <div class="os-version-days ${daysClass}">${daysText}</div>
+                                <div class="os-version-stat-label">Released</div>
+                            </div>
+                        </div>
+                        ${devices.length > 0 ? `<button class="os-version-devices-btn" onclick="toggleVersionDevices('${versionId}')">Show</button>` : ''}
+                    </div>
+                    ${devices.length > 0 ? `
+                        <div class="os-version-devices-list" id="${versionId}">
+                            ${devices.map(d => {
+                                const trolley = getTrolleyFromLabel(d.label);
+                                const chipColor = getTrolleyColor(trolley);
+                                return `<span class="os-device-chip" style="color: ${chipColor}; border-color: ${chipColor};">${d.label}</span>`;
+                            }).join('')}
+                        </div>
+                    ` : ''}
+                `;
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // Toggle version devices list visibility
+        function toggleVersionDevices(versionId) {
+            const list = document.getElementById(versionId);
+            const btn = list.previousElementSibling.querySelector('.os-version-devices-btn');
+            if (list.classList.contains('visible')) {
+                list.classList.remove('visible');
+                btn.textContent = 'Show';
+            } else {
+                list.classList.add('visible');
+                btn.textContent = 'Hide';
+            }
+        }
+
+        // Helper: Get trolley from label (e.g., "Red1" -> "Red")
+        function getTrolleyFromLabel(label) {
+            if (!label) return 'Unknown';
+            const names = getTrolleyNames();
+            for (const name of names) {
+                if (label.startsWith(name)) return name;
+            }
+            return 'Unknown';
+        }
+
+        // Tooltip functions
+        function showTooltip(event, text) {
+            const tooltip = document.getElementById('tooltip');
+            tooltip.innerHTML = text;
+            tooltip.style.display = 'block';
+            tooltip.style.left = (event.pageX + 10) + 'px';
+            tooltip.style.top = (event.pageY - 25) + 'px';
+        }
+
+        function hideTooltip() {
+            document.getElementById('tooltip').style.display = 'none';
+        }
+
+        // Helper: Get trolley from serial (uses shared.js config)
+        function getTrolleyFromSerial(serial) {
+            const device = getDeviceInfo(serial);
+            return device ? device.trolley : 'Unknown';
+        }
+
+        // Helper: Get label from serial (uses shared.js config)
+        function getLabelFromSerial(serial) {
+            const device = getDeviceInfo(serial);
+            return device ? device.label : serial.substring(0, 6);
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            if (trendsData) renderTrendsChart();
+        });
+    </script>
+</body>
+</html>

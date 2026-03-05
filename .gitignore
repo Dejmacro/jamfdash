@@ -1,0 +1,40 @@
+# Environment files with secrets
+.env
+.env.local
+.env.production
+
+# Device config with real serial numbers (use devices.example.json as template)
+devices.json
+
+# Data directory (database, device config)
+/data/
+
+# Exported data (may contain sensitive info)
+jamf_config_export_*/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+venv/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# JAMF Helper credentials (keep out of git)
+.jamf_helper
+jamf_api_helper.sh
+
+# Security review documents (school-specific)
+SECURITY_REVIEW.*
+docs/

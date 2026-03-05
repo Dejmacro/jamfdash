@@ -1,0 +1,17 @@
+{
+  "trolleys": {
+    "Alpha": { "color": "#ff4757", "order": 1 },
+    "Bravo": { "color": "#ffc107", "order": 2 },
+    "Charlie": { "color": "#2ed573", "order": 3 },
+    "Spare": { "color": "#a55eea", "order": 4, "exclude_from_gamification": true }
+  },
+  "devices": {
+    "EXAMPLE00001": { "trolley": "Alpha", "label": "Alpha 01", "libcode": "X000001" },
+    "EXAMPLE00002": { "trolley": "Alpha", "label": "Alpha 02", "libcode": "X000002" },
+    "EXAMPLE00003": { "trolley": "Bravo", "label": "Bravo 01", "libcode": "X000003" },
+    "EXAMPLE00004": { "trolley": "Bravo", "label": "Bravo 02", "libcode": "X000004" },
+    "EXAMPLE00005": { "trolley": "Charlie", "label": "Charlie 01", "libcode": "X000005" },
+    "EXAMPLE00006": { "trolley": "Charlie", "label": "Charlie 02", "libcode": "X000006" },
+    "EXAMPLE00007": { "trolley": "Spare", "label": "Spare 01", "libcode": "X000007" }
+  }
+}

@@ -1,0 +1,26 @@
+services:
+  jamfdash:
+    build:
+      context: .
+      no_cache: true
+    container_name: jamfdash
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    volumes:
+      - ./data:/data:rw
+    environment:
+      - JAMF_URL=${JAMF_URL}
+      - JAMF_CLIENT_ID=${JAMF_CLIENT_ID}
+      - JAMF_CLIENT_SECRET=${JAMF_CLIENT_SECRET}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - RESEND_API_KEY=${RESEND_API_KEY}
+      - DIGEST_RECIPIENTS=${DIGEST_RECIPIENTS}
+      - DIGEST_FROM=${DIGEST_FROM:-JAMF Dashboard <digest@jamfdash.local>}
+      - DIGEST_HOUR=${DIGEST_HOUR:-7}
+      - DIGEST_MINUTE=${DIGEST_MINUTE:-0}
+      - POLL_INTERVAL=${POLL_INTERVAL:-15}
+      - DEVICES_FILE=/data/devices.json
+      - DB_PATH=/data/jamfdash.db
+      - DASHBOARD_URL=${DASHBOARD_URL}
+      - PORT=8080

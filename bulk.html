@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bulk Operations - JAMF Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0a0c0f;
+            --bg-panel: #12161c;
+            --bg-card: #1a1f28;
+            --bg-hover: #242b38;
+            --border: #2a3342;
+            --border-glow: #3d4a5c;
+
+            --phosphor: #00ff9d;
+            --phosphor-dim: #00cc7d;
+            --phosphor-glow: rgba(0, 255, 157, 0.15);
+            --phosphor-subtle: rgba(0, 255, 157, 0.08);
+
+            --amber: #ffb800;
+            --amber-glow: rgba(255, 184, 0, 0.15);
+
+            --red-alert: #ff3b5c;
+            --red-glow: rgba(255, 59, 92, 0.15);
+
+            --cyan: #00d4ff;
+            --cyan-glow: rgba(0, 212, 255, 0.15);
+
+            --purple: #a855f7;
+            --purple-glow: rgba(168, 85, 247, 0.15);
+
+            --blue: #3b82f6;
+            --blue-glow: rgba(59, 130, 246, 0.15);
+
+            /* Trolley colors injected dynamically by shared.js */
+
+            --text-primary: #e8ecf2;
+            --text-secondary: #8a95a5;
+            --text-dim: #5a6577;
+
+            --font-mono: 'IBM Plex Mono', monospace;
+            --font-display: 'Space Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { font-size: 14px; }
+
+        body {
+            font-family: var(--font-mono);
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 0, 0, 0.1) 2px, rgba(0, 0, 0, 0.1) 4px);
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,0.3) 100%);
+            pointer-events: none;
+            z-index: 9998;
+        }
+
+        .app {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: var(--bg-panel);
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo { display: flex; align-items: center; gap: 1rem; }
+
+        .logo-mark {
+            width: 36px; height: 36px;
+            border: 2px solid var(--phosphor);
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 20px var(--phosphor-glow), inset 0 0 20px var(--phosphor-glow);
+        }
+
+        .logo-mark::before {
+            content: '';
+            width: 12px; height: 12px;
+            background: var(--phosphor);
+            box-shadow: 0 0 10px var(--phosphor);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        .logo-text {
+            font-family: var(--font-display);
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            color: var(--phosphor);
+            text-shadow: 0 0 20px var(--phosphor-glow);
+        }
+
+        .logo-sub {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            letter-spacing: 0.3em;
+            margin-top: 2px;
+        }
+
+        .header-nav {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            box-shadow: 0 0 15px var(--cyan-glow);
+        }
+
+        .nav-link.active {
+            border-color: var(--phosphor);
+            color: var(--phosphor);
+            background: var(--phosphor-subtle);
+        }
+
+        .nav-link svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+        }
+
+        /* Main Content */
+        .main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 1px;
+            background: var(--border);
+        }
+
+        .content {
+            background: var(--bg-deep);
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .sidebar-right {
+            background: var(--bg-panel);
+            padding: 1rem;
+            overflow-y: auto;
+        }
+
+        /* Fleet Wide Operations */
+        .fleet-section {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .fleet-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .section-title {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-title svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .device-count {
+            font-family: var(--font-display);
+            font-size: 0.9rem;
+            color: var(--cyan);
+            background: var(--cyan-glow);
+            padding: 0.25rem 0.75rem;
+            border: 1px solid var(--cyan);
+        }
+
+        .fleet-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        /* Trolley Sections */
+        .trolley-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        .trolley-section {
+            background: var(--bg-panel);
+            border: 2px solid var(--border);
+            padding: 1rem;
+        }
+
+        /* Trolley-specific border/background colors applied via inline styles */
+
+        .trolley-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .trolley-name {
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        /* Trolley name colors applied via inline styles */
+
+        .trolley-count {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            background: var(--bg-card);
+            padding: 0.2rem 0.6rem;
+            border: 1px solid var(--border);
+        }
+
+        .trolley-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        /* Command Buttons */
+        .cmd-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.6rem 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .cmd-btn:hover {
+            border-color: var(--border-glow);
+            background: var(--bg-hover);
+        }
+
+        .cmd-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .cmd-btn svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .cmd-btn.restart:hover { border-color: var(--amber); color: var(--amber); box-shadow: 0 0 15px var(--amber-glow); }
+        .cmd-btn.shutdown:hover { border-color: var(--red-alert); color: var(--red-alert); box-shadow: 0 0 15px var(--red-glow); }
+        .cmd-btn.lock:hover { border-color: var(--purple); color: var(--purple); box-shadow: 0 0 15px var(--purple-glow); }
+        .cmd-btn.sync:hover { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 15px var(--cyan-glow); }
+        .cmd-btn.renew:hover { border-color: var(--phosphor); color: var(--phosphor); box-shadow: 0 0 15px var(--phosphor-glow); }
+        .cmd-btn.update:hover { border-color: #00bfff; color: #00bfff; box-shadow: 0 0 15px rgba(0, 191, 255, 0.3); }
+        .cmd-btn.timezone:hover { border-color: var(--blue); color: var(--blue); box-shadow: 0 0 15px var(--blue-glow); }
+        .cmd-btn.wallpaper:hover { border-color: var(--purple); color: var(--purple); box-shadow: 0 0 15px var(--purple-glow); }
+
+        .cmd-select {
+            padding: 0.4rem 0.5rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .cmd-select:hover { border-color: var(--text-dim); }
+
+        /* Progress Dial */
+        .progress-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+        }
+
+        .progress-card.active {
+            border-color: var(--amber);
+            box-shadow: 0 0 20px var(--amber-glow);
+        }
+
+        .progress-card.complete {
+            border-color: var(--phosphor);
+            box-shadow: 0 0 20px var(--phosphor-glow);
+        }
+
+        .progress-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .progress-title {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+        }
+
+        .progress-elapsed {
+            font-family: var(--font-display);
+            font-size: 0.9rem;
+            color: var(--amber);
+        }
+
+        .progress-content {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .dial-container {
+            position: relative;
+            width: 140px;
+            height: 140px;
+        }
+
+        .dial-svg {
+            transform: rotate(-90deg);
+        }
+
+        .dial-bg {
+            fill: none;
+            stroke: var(--bg-hover);
+            stroke-width: 8;
+        }
+
+        .dial-progress {
+            fill: none;
+            stroke: var(--amber);
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .dial-progress.complete {
+            stroke: var(--phosphor);
+        }
+
+        .dial-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .dial-percent {
+            font-family: var(--font-display);
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .dial-label {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .progress-stats {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+
+        .stat-item {
+            background: var(--bg-hover);
+            border: 1px solid var(--border);
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .stat-item.success { border-color: var(--phosphor); background: var(--phosphor-glow); }
+        .stat-item.pending { border-color: var(--amber); background: var(--amber-glow); }
+        .stat-item.timeout { border-color: var(--red-alert); background: var(--red-glow); }
+        .stat-item.failed { border-color: var(--text-dim); }
+        .stat-item.up_to_date { border-color: var(--blue); background: var(--blue-glow); }
+
+        .stat-value {
+            font-family: var(--font-display);
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .stat-item.success .stat-value { color: var(--phosphor); }
+        .stat-item.pending .stat-value { color: var(--amber); }
+        .stat-item.timeout .stat-value { color: var(--red-alert); }
+        .stat-item.failed .stat-value { color: var(--text-dim); }
+        .stat-item.up_to_date .stat-value { color: var(--blue); }
+
+        .stat-label {
+            font-size: 0.6rem;
+            color: var(--text-dim);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-top: 0.25rem;
+        }
+
+        /* Device Results List */
+        .results-section {
+            margin-top: 1rem;
+        }
+
+        .results-title {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            margin-bottom: 0.75rem;
+        }
+
+        .device-results {
+            max-height: 200px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .device-result {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.6rem;
+            background: var(--bg-hover);
+            border: 1px solid var(--border);
+            font-size: 0.8rem;
+        }
+
+        .device-result.success { border-left: 3px solid var(--phosphor); }
+        .device-result.pending { border-left: 3px solid var(--amber); }
+        .device-result.timeout { border-left: 3px solid var(--red-alert); }
+        .device-result.failed { border-left: 3px solid var(--text-dim); }
+        .device-result.up_to_date { border-left: 3px solid var(--blue); }
+
+        .result-icon {
+            width: 14px;
+            height: 14px;
+        }
+
+        .result-icon.success { color: var(--phosphor); }
+        .result-icon.pending { color: var(--amber); animation: spin 1s linear infinite; }
+        .result-icon.timeout { color: var(--red-alert); }
+        .result-icon.failed { color: var(--text-dim); }
+        .result-icon.up_to_date { color: var(--blue); }
+
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .result-label {
+            font-weight: 600;
+            min-width: 70px;
+        }
+
+        .result-status {
+            color: var(--text-secondary);
+            flex: 1;
+        }
+
+        .result-time {
+            font-family: var(--font-display);
+            font-size: 0.75rem;
+            color: var(--text-dim);
+        }
+
+        /* Command History */
+        .history-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 1rem;
+        }
+
+        .history-title {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .history-title svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* Command Status Panel */
+        .command-status-panel {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+        }
+
+        .status-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+
+        .status-title {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+        }
+
+        .refresh-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 0.25rem 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .refresh-btn:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+
+        .status-cards {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .status-card {
+            flex: 1;
+            padding: 0.75rem;
+            background: var(--bg-hover);
+            border: 1px solid var(--border);
+            text-align: center;
+            position: relative;
+        }
+
+        .status-card.pending { border-left: 3px solid var(--amber); }
+        .status-card.failed { border-left: 3px solid var(--red-alert); }
+        .status-card.timeout { border-left: 3px solid var(--text-dim); }
+
+        .status-count {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .status-card.pending .status-count { color: var(--amber); }
+        .status-card.failed .status-count { color: var(--red-alert); }
+        .status-card.timeout .status-count { color: var(--text-dim); }
+
+        .status-label {
+            font-size: 0.65rem;
+            color: var(--text-dim);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .clear-btn {
+            font-family: var(--font-mono);
+            font-size: 0.6rem;
+            padding: 0.25rem 0.5rem;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .clear-btn:hover {
+            border-color: var(--red-alert);
+            color: var(--red-alert);
+        }
+
+        .clear-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .breakdown-section {
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .breakdown-title {
+            font-size: 0.65rem;
+            color: var(--text-dim);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+        }
+
+        .breakdown-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .breakdown-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.5rem;
+            background: var(--bg-hover);
+            border: 1px solid var(--border);
+            font-size: 0.75rem;
+        }
+
+        .breakdown-item.pending { border-left: 2px solid var(--amber); }
+        .breakdown-item.failed { border-left: 2px solid var(--red-alert); }
+        .breakdown-item.timeout { border-left: 2px solid var(--text-dim); }
+
+        .breakdown-cmd {
+            flex: 1;
+            font-weight: 600;
+        }
+
+        .breakdown-count {
+            font-family: var(--font-display);
+            color: var(--text-secondary);
+        }
+
+        .breakdown-errors {
+            font-size: 0.65rem;
+            color: var(--red-alert);
+            margin-top: 0.25rem;
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: var(--bg-hover);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .history-item:hover {
+            border-color: var(--border-glow);
+        }
+
+        .history-item.success { border-left: 3px solid var(--phosphor); }
+        .history-item.partial { border-left: 3px solid var(--amber); }
+        .history-item.failed { border-left: 3px solid var(--red-alert); }
+
+        .history-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+        }
+
+        .history-icon svg {
+            width: 12px;
+            height: 12px;
+        }
+
+        .history-info {
+            flex: 1;
+        }
+
+        .history-command {
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .history-meta {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            margin-top: 0.2rem;
+        }
+
+        .history-result {
+            text-align: right;
+        }
+
+        .history-count {
+            font-family: var(--font-display);
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .history-count.success { color: var(--phosphor); }
+        .history-count.partial { color: var(--amber); }
+
+        .history-duration {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-dim);
+        }
+
+        .empty-state svg {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        .empty-state-title {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .empty-state-sub {
+            font-size: 0.75rem;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            padding: 1.5rem;
+            width: 400px;
+            max-width: 90%;
+        }
+
+        .modal-title {
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--amber);
+        }
+
+        .modal-body {
+            margin-bottom: 1.5rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .modal-warning {
+            background: var(--amber-glow);
+            border: 1px solid var(--amber);
+            padding: 0.75rem;
+            margin-bottom: 1rem;
+            color: var(--amber);
+            font-size: 0.85rem;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .modal-input:focus {
+            outline: none;
+            border-color: var(--cyan);
+            box-shadow: 0 0 10px var(--cyan-glow);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: flex-end;
+        }
+
+        .modal-btn {
+            padding: 0.6rem 1.25rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .modal-btn:hover {
+            border-color: var(--border-glow);
+        }
+
+        .modal-btn.confirm {
+            background: var(--amber-glow);
+            border-color: var(--amber);
+            color: var(--amber);
+        }
+
+        .modal-btn.confirm:hover {
+            box-shadow: 0 0 15px var(--amber-glow);
+        }
+
+        .modal-btn.danger {
+            background: var(--red-glow);
+            border-color: var(--red-alert);
+            color: var(--red-alert);
+        }
+
+        .modal-btn.danger:hover {
+            box-shadow: 0 0 15px var(--red-glow);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-deep); }
+        ::-webkit-scrollbar-thumb { background: var(--border); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--border-glow); }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .main {
+                grid-template-columns: 1fr;
+            }
+            .sidebar-right {
+                display: none;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .trolley-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-mark"></div>
+                <div>
+                    <div class="logo-text">JAMF DASH</div>
+                    <div class="logo-sub">BULK OPERATIONS</div>
+                </div>
+            </div>
+            <nav class="header-nav">
+                <a href="/jamfdash.html" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7"/>
+                        <rect x="14" y="3" width="7" height="7"/>
+                        <rect x="14" y="14" width="7" height="7"/>
+                        <rect x="3" y="14" width="7" height="7"/>
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="/bulk.html" class="nav-link active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                        <path d="M2 17l10 5 10-5"/>
+                        <path d="M2 12l10 5 10-5"/>
+                    </svg>
+                    Bulk Ops
+                </a>
+                <a href="/analytics.html" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                        <line x1="18" y1="20" x2="18" y2="10"/>
+                        <line x1="12" y1="20" x2="12" y2="4"/>
+                        <line x1="6" y1="20" x2="6" y2="14"/>
+                    </svg>
+                    Analytics
+                </a>
+                <a href="/digest.html" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                        <polyline points="22,6 12,13 2,6"/>
+                    </svg>
+                    Digest
+                </a>
+            </nav>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main">
+            <div class="content">
+                <!-- Fleet Wide Operations -->
+                <section class="fleet-section">
+                    <div class="fleet-header">
+                        <div class="section-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <line x1="2" y1="12" x2="22" y2="12"/>
+                                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                            </svg>
+                            Fleet-Wide Operations
+                        </div>
+                        <div class="device-count" id="fleet-device-count">-- Devices</div>
+                    </div>
+                    <div class="fleet-buttons">
+                        <button class="cmd-btn restart" onclick="sendBulkCommand('all', 'RestartDevice')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                            </svg>
+                            Restart All
+                        </button>
+                        <button class="cmd-btn shutdown" onclick="sendBulkCommand('all', 'ShutDownDevice')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
+                                <line x1="12" y1="2" x2="12" y2="12"/>
+                            </svg>
+                            Shutdown All
+                        </button>
+                        <button class="cmd-btn lock" onclick="sendBulkCommand('all', 'DeviceLock')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                            </svg>
+                            Lock All
+                        </button>
+                        <button class="cmd-btn sync" onclick="sendBulkCommand('all', 'DeviceInformation')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                                <path d="M3 3v5h5"/>
+                                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                                <path d="M16 16h5v5"/>
+                            </svg>
+                            Inventory All
+                        </button>
+                        <button class="cmd-btn renew" onclick="sendBulkCommand('all', 'RenewMDMProfile')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/>
+                                <path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
+                            </svg>
+                            Renew MDM
+                        </button>
+                        <button class="cmd-btn update" onclick="sendBulkUpdateCommand('all')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                            Update All
+                        </button>
+                        <select id="update-type-all" class="cmd-select" title="Update Type">
+                            <option value="LATEST_ANY">Any</option>
+                            <option value="LATEST_MINOR">Minor</option>
+                            <option value="LATEST_MAJOR">Major</option>
+                        </select>
+                        <button class="cmd-btn timezone" onclick="sendBulkCommand('all', 'SetTimeZone')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <polyline points="12 6 12 12 16 14"/>
+                            </svg>
+                            Set Timezone
+                        </button>
+                        <button class="cmd-btn wallpaper" onclick="sendDeviceWallpapers('all')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <polyline points="21 15 16 10 5 21"/>
+                            </svg>
+                            Device Wallpapers
+                        </button>
+                    </div>
+
+                    <!-- Command Status Panel -->
+                    <div class="command-status-panel" id="commandStatusPanel">
+                        <div class="status-header">
+                            <span class="status-title">Command Queue Status</span>
+                            <button class="refresh-btn" onclick="loadCommandStats()" title="Refresh stats">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                                    <polyline points="23 4 23 10 17 10"/>
+                                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="status-cards">
+                            <div class="status-card pending">
+                                <div class="status-count" id="statsPendingCount">0</div>
+                                <div class="status-label">Pending</div>
+                                <button class="clear-btn" onclick="clearByStatus('pending')" title="Clear pending">Clear</button>
+                            </div>
+                            <div class="status-card failed">
+                                <div class="status-count" id="statsFailedCount">0</div>
+                                <div class="status-label">Failed</div>
+                                <button class="clear-btn" onclick="clearByStatus('failed')" title="Clear failed">Clear</button>
+                            </div>
+                            <div class="status-card timeout">
+                                <div class="status-count" id="statsTimeoutCount">0</div>
+                                <div class="status-label">Timeout</div>
+                                <button class="clear-btn" onclick="clearByStatus('timeout')" title="Clear timeout">Clear</button>
+                            </div>
+                        </div>
+                        <div class="breakdown-section" id="breakdownSection" style="display: none;">
+                            <div class="breakdown-title">Breakdown by Command</div>
+                            <div class="breakdown-list" id="breakdownList"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Trolley Sections (built dynamically from config) -->
+                <div class="trolley-grid" id="trolley-sections-container"></div>
+            </div>
+
+            <!-- Right Sidebar - Progress & History -->
+            <aside class="sidebar-right">
+                <!-- Progress Tracker -->
+                <section class="progress-section">
+                    <div class="progress-card" id="progressCard">
+                        <div class="progress-header">
+                            <span class="progress-title">Outcome Tracker</span>
+                            <span class="progress-elapsed" id="progressElapsed">--:--</span>
+                        </div>
+                        <div id="progressContent">
+                            <div class="empty-state">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <polyline points="12 6 12 12 16 14"/>
+                                </svg>
+                                <div class="empty-state-title">No Active Operation</div>
+                                <div class="empty-state-sub">Select a command to begin</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Command History -->
+                <section class="history-section">
+                    <div class="history-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                        Recent Operations
+                    </div>
+                    <div class="history-list" id="historyList">
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                            </svg>
+                            <div class="empty-state-title">No History</div>
+                            <div class="empty-state-sub">Operations will appear here</div>
+                        </div>
+                    </div>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Confirmation Modal (with password) -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal">
+            <div class="modal-title" id="modalTitle">Confirm Command</div>
+            <div class="modal-body">
+                <div class="modal-warning" id="modalWarning"></div>
+                <p id="modalMessage"></p>
+            </div>
+            <input type="password" class="modal-input" id="modalPassword" placeholder="Enter admin password">
+            <div class="modal-buttons">
+                <button class="modal-btn" onclick="closeModal()">Cancel</button>
+                <button class="modal-btn danger" id="modalConfirm" onclick="confirmCommand()">Execute</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Simple Confirmation Modal (no password) -->
+    <div class="modal-overlay" id="simpleConfirmModal">
+        <div class="modal">
+            <div class="modal-title" id="simpleModalTitle">Confirm Action</div>
+            <div class="modal-body">
+                <p id="simpleModalMessage"></p>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn" onclick="closeSimpleModal()">Cancel</button>
+                <button class="modal-btn confirm" id="simpleModalConfirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/shared.js"></script>
+    <script>
+        // State
+        let currentOperation = null;
+        let pollInterval = null;
+        let elapsedInterval = null;
+        let operationStartTime = null;
+        let pendingCommand = null;
+
+        // Build trolley sections dynamically from config
+        function buildTrolleySections() {
+            const container = document.getElementById('trolley-sections-container');
+            if (!container) return;
+            container.innerHTML = '';
+            getTrolleyNames().forEach(name => {
+                const key = name.toLowerCase().replace(/\s+/g, '-');
+                const color = getTrolleyColor(name);
+                const count = getTrolleyDeviceCount(name);
+                const glow = getTrolleyGlow(name, 0.2);
+                const glowBg = getTrolleyGlow(name, 0.05);
+                container.innerHTML += `
+                    <section class="trolley-section" style="border-color: ${color}; background: linear-gradient(135deg, var(--bg-panel) 0%, ${glowBg} 100%);" id="section-${key}">
+                        <div class="trolley-header">
+                            <span class="trolley-name" style="color: ${color}; text-shadow: 0 0 15px ${glow};">${name} Trolley</span>
+                            <span class="trolley-count" id="${key}-device-count">${count} devices</span>
+                        </div>
+                        <div class="trolley-buttons">
+                            <button class="cmd-btn restart" onclick="sendBulkCommand('${name}', 'RestartDevice')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
+                                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                                </svg>
+                                Restart
+                            </button>
+                            <button class="cmd-btn shutdown" onclick="sendBulkCommand('${name}', 'ShutDownDevice')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
+                                    <line x1="12" y1="2" x2="12" y2="12"/>
+                                </svg>
+                                Shutdown
+                            </button>
+                            <button class="cmd-btn lock" onclick="sendBulkCommand('${name}', 'DeviceLock')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                                </svg>
+                                Lock
+                            </button>
+                            <button class="cmd-btn sync" onclick="sendBulkCommand('${name}', 'DeviceInformation')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                                    <path d="M3 3v5h5"/>
+                                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                                    <path d="M16 16h5v5"/>
+                                </svg>
+                                Inventory
+                            </button>
+                            <button class="cmd-btn update" onclick="sendBulkUpdateCommand('${name}')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="17 8 12 3 7 8"/>
+                                    <line x1="12" y1="3" x2="12" y2="15"/>
+                                </svg>
+                                Update
+                            </button>
+                            <select id="update-type-${key}" class="cmd-select" title="Update Type">
+                                <option value="LATEST_ANY">Any</option>
+                                <option value="LATEST_MINOR">Minor</option>
+                                <option value="LATEST_MAJOR">Major</option>
+                            </select>
+                        </div>
+                    </section>`;
+            });
+        }
+
+        // Calculate device counts by trolley (uses shared.js config)
+        function getDeviceCount(trolley) {
+            if (trolley === 'all') {
+                const config = getConfig();
+                return config && config.devices ? Object.keys(config.devices).length : 0;
+            }
+            return getTrolleyDeviceCount(trolley);
+        }
+
+        // Update fleet device count display
+        function updateFleetCount() {
+            const total = getDeviceCount('all');
+            const fleetCount = document.getElementById('fleet-device-count');
+            if (fleetCount) fleetCount.textContent = `${total} Devices`;
+        }
+
+        // Get target label for confirmation messages
+        function getTargetLabel(trolley) {
+            const count = getDeviceCount(trolley);
+            if (trolley === 'all') {
+                return `ALL ${count} devices`;
+            }
+            return `${trolley} trolley (${count} devices)`;
+        }
+
+        // Command labels
+        const COMMAND_LABELS = {
+            'RestartDevice': 'Restart',
+            'ShutDownDevice': 'Shutdown',
+            'DeviceLock': 'Lock',
+            'BlankPush': 'Sync Inventory',
+            'RenewMDMProfile': 'Renew MDM',
+            'ScheduleOSUpdate': 'Update OS',
+            'SetTimeZone': 'Set Timezone',
+            'DeviceInformation': 'Update Inventory'
+        };
+
+        // Destructive commands that need double confirmation
+        const DESTRUCTIVE_COMMANDS = ['RestartDevice', 'ShutDownDevice', 'EraseDevice', 'DeviceWipe'];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadConfig();
+            injectTrolleyCSS();
+            buildTrolleySections();
+            updateFleetCount();
+            loadHistory();
+            loadCommandStats();
+        });
+
+        // Load command statistics
+        async function loadCommandStats() {
+            try {
+                const response = await fetch('/api/command/stats');
+                const stats = await response.json();
+
+                // Update counts
+                document.getElementById('statsPendingCount').textContent = stats.pending_count || 0;
+                document.getElementById('statsFailedCount').textContent = stats.failed_count || 0;
+                document.getElementById('statsTimeoutCount').textContent = stats.timeout_count || 0;
+
+                // Build breakdown list
+                const breakdownSection = document.getElementById('breakdownSection');
+                const breakdownList = document.getElementById('breakdownList');
+                const breakdown = stats.breakdown || {};
+
+                let hasItems = false;
+                let html = '';
+
+                // Show pending breakdown
+                if (breakdown.pending && breakdown.pending.length > 0) {
+                    hasItems = true;
+                    breakdown.pending.forEach(item => {
+                        html += `
+                            <div class="breakdown-item pending">
+                                <span class="breakdown-cmd">${COMMAND_LABELS[item.command] || item.command}</span>
+                                <span class="breakdown-count">${item.count} pending</span>
+                            </div>
+                        `;
+                    });
+                }
+
+                // Show failed breakdown with errors
+                if (breakdown.failed && breakdown.failed.length > 0) {
+                    hasItems = true;
+                    breakdown.failed.forEach(item => {
+                        const errors = item.errors.filter(e => e && e.trim()).slice(0, 2);
+                        html += `
+                            <div class="breakdown-item failed">
+                                <span class="breakdown-cmd">${COMMAND_LABELS[item.command] || item.command}</span>
+                                <span class="breakdown-count">${item.count} failed</span>
+                                ${errors.length > 0 ? `<div class="breakdown-errors">${errors.join(', ')}</div>` : ''}
+                            </div>
+                        `;
+                    });
+                }
+
+                // Show timeout breakdown
+                if (breakdown.timeout && breakdown.timeout.length > 0) {
+                    hasItems = true;
+                    breakdown.timeout.forEach(item => {
+                        html += `
+                            <div class="breakdown-item timeout">
+                                <span class="breakdown-cmd">${COMMAND_LABELS[item.command] || item.command}</span>
+                                <span class="breakdown-count">${item.count} timeout</span>
+                            </div>
+                        `;
+                    });
+                }
+
+                if (hasItems) {
+                    breakdownSection.style.display = 'block';
+                    breakdownList.innerHTML = html;
+                } else {
+                    breakdownSection.style.display = 'none';
+                }
+
+            } catch (error) {
+                console.error('Failed to load command stats:', error);
+            }
+        }
+
+        // Simple confirmation modal state
+        let simpleModalCallback = null;
+
+        // Show simple confirmation modal
+        function showSimpleConfirm(title, message, onConfirm) {
+            const modal = document.getElementById('simpleConfirmModal');
+            document.getElementById('simpleModalTitle').textContent = title;
+            document.getElementById('simpleModalMessage').textContent = message;
+            simpleModalCallback = onConfirm;
+            modal.classList.add('active');
+        }
+
+        // Close simple confirmation modal
+        function closeSimpleModal() {
+            document.getElementById('simpleConfirmModal').classList.remove('active');
+            simpleModalCallback = null;
+        }
+
+        // Handle simple modal confirm click
+        document.getElementById('simpleModalConfirm').addEventListener('click', () => {
+            if (simpleModalCallback) {
+                simpleModalCallback();
+            }
+            closeSimpleModal();
+        });
+
+        // Close simple modal on overlay click
+        document.getElementById('simpleConfirmModal').addEventListener('click', (e) => {
+            if (e.target.id === 'simpleConfirmModal') {
+                closeSimpleModal();
+            }
+        });
+
+        // Clear commands by status
+        async function clearByStatus(status) {
+            const countEl = document.getElementById(`stats${status.charAt(0).toUpperCase() + status.slice(1)}Count`);
+            const count = parseInt(countEl?.textContent || '0');
+
+            if (count === 0) {
+                showSimpleConfirm('Nothing to Clear', `There are no ${status} commands to clear.`, null);
+                document.getElementById('simpleModalConfirm').style.display = 'none';
+                return;
+            }
+
+            // Reset confirm button visibility
+            document.getElementById('simpleModalConfirm').style.display = '';
+
+            showSimpleConfirm(
+                `Clear ${status.charAt(0).toUpperCase() + status.slice(1)} Commands`,
+                `Are you sure you want to clear ${count} ${status} command${count !== 1 ? 's' : ''}?`,
+                async () => {
+                    try {
+                        const response = await fetch(`/api/command/clear-${status}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' }
+                        });
+
+                        const data = await response.json();
+
+                        if (response.ok && data.success) {
+                            showSimpleConfirm('Success', `Cleared ${data.cleared} ${status} command${data.cleared !== 1 ? 's' : ''}.`, null);
+                            document.getElementById('simpleModalConfirm').style.display = 'none';
+                            loadHistory();
+                            loadCommandStats();
+                        } else {
+                            throw new Error(data.error || `Failed to clear ${status} commands`);
+                        }
+                    } catch (error) {
+                        showSimpleConfirm('Error', error.message, null);
+                        document.getElementById('simpleModalConfirm').style.display = 'none';
+                    }
+                }
+            );
+        }
+
+        // Send bulk command
+        async function sendBulkCommand(trolley, command) {
+            const label = COMMAND_LABELS[command] || command;
+            const targetLabel = getTargetLabel(trolley);
+
+            // Show confirmation modal
+            pendingCommand = { trolley, command };
+            showModal(label, targetLabel, DESTRUCTIVE_COMMANDS.includes(command));
+        }
+
+        // Send bulk update command with version type
+        async function sendBulkUpdateCommand(trolley) {
+            const key = trolley.toLowerCase().replace(/\s+/g, '-');
+            const versionType = document.getElementById(`update-type-${key}`).value;
+            const targetLabel = getTargetLabel(trolley);
+
+            // Show confirmation modal for update
+            pendingCommand = { trolley, command: 'ScheduleOSUpdate', versionType };
+            showModal('Update iOS', targetLabel, false);
+        }
+
+        // Send device wallpapers with device details
+        async function sendDeviceWallpapers(trolley) {
+            const targetLabel = getTargetLabel(trolley);
+
+            // Show confirmation modal for wallpapers
+            pendingCommand = { trolley, command: 'DeviceWallpapers', isWallpaper: true };
+            showModal('Device Wallpapers', targetLabel, false);
+        }
+
+        // Show modal
+        function showModal(commandLabel, targetLabel, isDestructive) {
+            const modal = document.getElementById('confirmModal');
+            const title = document.getElementById('modalTitle');
+            const warning = document.getElementById('modalWarning');
+            const message = document.getElementById('modalMessage');
+            const confirmBtn = document.getElementById('modalConfirm');
+            const passwordInput = document.getElementById('modalPassword');
+
+            title.textContent = `Confirm ${commandLabel}`;
+            message.textContent = `Send ${commandLabel} command to ${targetLabel}?`;
+
+            if (isDestructive) {
+                warning.style.display = 'block';
+                warning.textContent = `Warning: This is a destructive command that will affect all devices in the target.`;
+                confirmBtn.className = 'modal-btn danger';
+            } else {
+                warning.style.display = 'none';
+                confirmBtn.className = 'modal-btn confirm';
+            }
+
+            passwordInput.value = '';
+            modal.classList.add('active');
+            passwordInput.focus();
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+            pendingCommand = null;
+        }
+
+        // Confirm and execute command
+        async function confirmCommand() {
+            if (!pendingCommand) return;
+
+            const password = document.getElementById('modalPassword').value;
+            if (!password) {
+                alert('Password is required');
+                return;
+            }
+
+            const { trolley, command, versionType, isWallpaper } = pendingCommand;
+            closeModal();
+
+            try {
+                // Use different endpoint based on command type
+                let endpoint, body;
+                if (isWallpaper) {
+                    endpoint = '/api/command/device-wallpapers';
+                    body = { trolley, wallpaper_setting: 3, show_serial: true, show_trolley: true };
+                } else if (versionType) {
+                    endpoint = '/api/command/bulk-update';
+                    body = { trolley, versionType };
+                } else {
+                    endpoint = '/api/command/bulk';
+                    body = { trolley, command };
+                }
+
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Admin-Password': password
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                const data = await response.json();
+
+                if (response.status === 403) {
+                    alert(data.error || 'Invalid password');
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Command failed');
+                }
+
+                // Handle wallpaper response (background operation)
+                if (isWallpaper) {
+                    showSimpleConfirm(
+                        'Wallpaper Deployment Started',
+                        `Deploying custom wallpapers to ${data.device_count} devices. This runs in the background - check server logs for progress.`,
+                        null
+                    );
+                    document.getElementById('simpleModalConfirm').style.display = 'none';
+                    return;
+                }
+
+                // Start tracking the operation
+                currentOperation = data.operation_id;
+                operationStartTime = Date.now();
+                startProgressTracking(data);
+
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+            }
+        }
+
+        // Start progress tracking
+        function startProgressTracking(data) {
+            const card = document.getElementById('progressCard');
+            const content = document.getElementById('progressContent');
+
+            card.classList.add('active');
+            card.classList.remove('complete');
+
+            // Update elapsed time every second
+            if (elapsedInterval) clearInterval(elapsedInterval);
+            elapsedInterval = setInterval(updateElapsedTime, 1000);
+
+            // Initial render
+            renderProgress({
+                command: data.command,
+                target: data.target,
+                devices: {
+                    total: data.total_devices,
+                    success: 0,
+                    pending: data.total_devices,
+                    timeout: 0,
+                    failed: 0
+                },
+                results: data.devices.map(d => ({
+                    label: d.label,
+                    serial_number: d.serial,
+                    status: 'pending'
+                })),
+                is_complete: false
+            });
+
+            // Start polling
+            if (pollInterval) clearInterval(pollInterval);
+            pollInterval = setInterval(() => pollOperationStatus(currentOperation), 5000);
+        }
+
+        // Update elapsed time display
+        function updateElapsedTime() {
+            if (!operationStartTime) return;
+            const elapsed = Math.floor((Date.now() - operationStartTime) / 1000);
+            const mins = Math.floor(elapsed / 60);
+            const secs = elapsed % 60;
+            document.getElementById('progressElapsed').textContent =
+                `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Poll operation status
+        async function pollOperationStatus(operationId) {
+            try {
+                const response = await fetch(`/api/command/status/${operationId}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    console.error('Failed to get status:', data.error);
+                    return;
+                }
+
+                renderProgress(data);
+
+                if (data.is_complete) {
+                    completeOperation();
+                    loadHistory();
+                }
+            } catch (error) {
+                console.error('Poll error:', error);
+            }
+        }
+
+        // Render progress UI
+        function renderProgress(data) {
+            const content = document.getElementById('progressContent');
+            const total = data.devices.total;
+            const success = data.devices.success;
+            const pending = data.devices.pending;
+            const timeout = data.devices.timeout;
+            const failed = data.devices.failed;
+            const up_to_date = data.devices.up_to_date || 0;
+            const completed = success + up_to_date;
+            const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+            // Calculate SVG values
+            const radius = 58;
+            const circumference = 2 * Math.PI * radius;
+            const offset = circumference - (percent / 100) * circumference;
+
+            content.innerHTML = `
+                <div class="progress-content">
+                    <div class="dial-container">
+                        <svg class="dial-svg" width="140" height="140" viewBox="0 0 140 140">
+                            <circle class="dial-bg" cx="70" cy="70" r="${radius}"/>
+                            <circle class="dial-progress ${data.is_complete ? 'complete' : ''}"
+                                cx="70" cy="70" r="${radius}"
+                                stroke-dasharray="${circumference}"
+                                stroke-dashoffset="${offset}"/>
+                        </svg>
+                        <div class="dial-text">
+                            <div class="dial-percent">${percent}%</div>
+                            <div class="dial-label">${completed}/${total}</div>
+                        </div>
+                    </div>
+                    <div class="progress-stats">
+                        <div class="stat-item success">
+                            <div class="stat-value">${success}</div>
+                            <div class="stat-label">Success</div>
+                        </div>
+                        <div class="stat-item up_to_date" ${up_to_date === 0 ? 'style="display:none"' : ''}>
+                            <div class="stat-value">${up_to_date}</div>
+                            <div class="stat-label">Up to Date</div>
+                        </div>
+                        <div class="stat-item pending">
+                            <div class="stat-value">${pending}</div>
+                            <div class="stat-label">Pending</div>
+                        </div>
+                        <div class="stat-item timeout">
+                            <div class="stat-value">${timeout}</div>
+                            <div class="stat-label">Timeout</div>
+                        </div>
+                        <div class="stat-item failed">
+                            <div class="stat-value">${failed}</div>
+                            <div class="stat-label">Failed</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="results-section">
+                    <div class="results-title">${COMMAND_LABELS[data.command] || data.command} - ${data.target === 'all' ? 'All Trolleys' : data.target + ' Trolley'}</div>
+                    <div class="device-results">
+                        ${(data.results || []).map(d => renderDeviceResult(d)).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Render single device result
+        function renderDeviceResult(device) {
+            const status = device.status;
+            const icons = {
+                success: '<svg class="result-icon success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>',
+                pending: '<svg class="result-icon pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+                timeout: '<svg class="result-icon timeout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+                failed: '<svg class="result-icon failed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+                up_to_date: '<svg class="result-icon up_to_date" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="16 12 12 8 8 12"/><line x1="12" y1="16" x2="12" y2="8"/></svg>'
+            };
+
+            const statusText = {
+                success: 'Back online',
+                pending: 'Waiting...',
+                timeout: 'Timeout',
+                failed: device.error_message || 'Failed',
+                up_to_date: 'Already current'
+            };
+
+            const timeText = device.response_time_seconds
+                ? `${device.response_time_seconds}s`
+                : '';
+
+            return `
+                <div class="device-result ${status}">
+                    ${icons[status] || icons.pending}
+                    <span class="result-label">${device.label}</span>
+                    <span class="result-status">${statusText[status]}</span>
+                    <span class="result-time">${timeText}</span>
+                </div>
+            `;
+        }
+
+        // Complete operation
+        function completeOperation() {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+            if (elapsedInterval) {
+                clearInterval(elapsedInterval);
+                elapsedInterval = null;
+            }
+
+            const card = document.getElementById('progressCard');
+            card.classList.remove('active');
+            card.classList.add('complete');
+
+            currentOperation = null;
+        }
+
+        // Load command history
+        async function loadHistory() {
+            try {
+                const response = await fetch('/api/command/history?limit=10');
+                const data = await response.json();
+
+                const historyList = document.getElementById('historyList');
+
+                if (!data || data.length === 0) {
+                    historyList.innerHTML = `
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                            </svg>
+                            <div class="empty-state-title">No History</div>
+                            <div class="empty-state-sub">Operations will appear here</div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                historyList.innerHTML = data.map(op => renderHistoryItem(op)).join('');
+            } catch (error) {
+                console.error('Failed to load history:', error);
+            }
+        }
+
+        // Render history item
+        function renderHistoryItem(op) {
+            const success = op.success_count;
+            const total = op.device_count;
+            const isSuccess = success === total;
+            const isPartial = success > 0 && success < total;
+            const statusClass = isSuccess ? 'success' : (isPartial ? 'partial' : 'failed');
+
+            const icons = {
+                'RestartDevice': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>',
+                'ShutDownDevice': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>',
+                'DeviceLock': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+                'BlankPush': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+                'RenewMDMProfile': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>',
+                'SetTimeZone': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+                'DeviceInformation': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>'
+            };
+
+            const time = new Date(op.started_at).toLocaleString('en-AU', {
+                day: 'numeric',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            return `
+                <div class="history-item ${statusClass}" onclick="viewOperation('${op.operation_id}')">
+                    <div class="history-icon">
+                        ${icons[op.command] || icons['RestartDevice']}
+                    </div>
+                    <div class="history-info">
+                        <div class="history-command">${COMMAND_LABELS[op.command] || op.command}</div>
+                        <div class="history-meta">${op.target === 'all' ? 'All Trolleys' : op.target + ' Trolley'} - ${time}</div>
+                    </div>
+                    <div class="history-result">
+                        <div class="history-count ${statusClass}">${success}/${total}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // View past operation
+        async function viewOperation(operationId) {
+            try {
+                const response = await fetch(`/api/command/status/${operationId}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    alert('Failed to load operation details');
+                    return;
+                }
+
+                // Display in progress card
+                const card = document.getElementById('progressCard');
+                card.classList.remove('active');
+                card.classList.add('complete');
+
+                document.getElementById('progressElapsed').textContent =
+                    formatDuration(data.elapsed_seconds);
+
+                renderProgress(data);
+            } catch (error) {
+                console.error('Failed to view operation:', error);
+            }
+        }
+
+        // Format duration
+        function formatDuration(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Handle Enter key in password field
+        document.getElementById('modalPassword').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                confirmCommand();
+            }
+        });
+
+        // Close modals on Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+                closeSimpleModal();
+            }
+        });
+
+        // Close modal on overlay click
+        document.getElementById('confirmModal').addEventListener('click', (e) => {
+            if (e.target.id === 'confirmModal') {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
